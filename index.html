@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Al Ummah Editor</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><meta name="theme-color" content="#0D5C3F">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial;background:#06130c;color:#fff;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+header{background:#0D5C3F;padding:6px 10px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:14px}header span{font-size:11px}
+#preview{position:relative;background:#000;height:42dvh;overflow:hidden;flex-shrink:0}
+#preview canvas{width:100%;height:100%;object-fit:cover;display:block}
+#badge{position:absolute;top:8px;right:8px;width:52px;height:52px;border-radius:50%;border:3px solid gold;object-fit:cover;background:#fff;z-index:5}
+#badgeName{position:absolute;top:64px;right:4px;background:rgba(0,0,0,.75);font-size:9px;padding:3px 6px;border-radius:10px;max-width:110px;text-align:center;z-index:5}
+#lower{position:absolute;left:0;bottom:8px;z-index:5;white-space:nowrap;animation:slide 8s infinite}
+@keyframes slide{0%{transform:translateX(-100%);opacity:0}10%{transform:translateX(10px);opacity:1}80%{transform:translateX(20px);opacity:1}90%{transform:translateX(110%);opacity:0}100%{transform:translateX(-100%);opacity:0}}
+#lowerInner{background:linear-gradient(90deg,#0D5C3F,#000);border-left:5px solid gold;padding:6px 10px;border-radius:0 10px 10px 0}
+#lowerInner b{display:block;font-size:12px;line-height:1.3}
+#social{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.55);z-index:6;text-align:center}
+#social h3{background:red;padding:8px 18px;border-radius:20px;margin:6px}
+#controls{display:flex;gap:6px;padding:6px;background:#0a1f14}
+.btn{flex:1;border:0;border-radius:10px;padding:9px 4px;font-weight:800;font-size:11px;cursor:pointer;color:#fff;background:#0D5C3F}
+.btn.y{background:#FFC107;color:#000}
+#tracks{flex:1;overflow:hidden;padding:6px;display:flex;flex-direction:column;gap:6px;background:#071a10}
+.track{background:#12261b;border-radius:10px;padding:6px;display:none}.track.show{display:block}
+.clips{display:flex;gap:6px;overflow-x:auto}
+.clip{min-width:68px;height:48px;background:#0D5C3F;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;position:relative;border:2px solid transparent;cursor:pointer;padding:2px}
+.clip.active{border-color:yellow}
+.plus{min-width:48px;height:48px;border:2px dashed #4dff88;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#4dff88;cursor:pointer}
+#clipMenu{display:none;gap:6px;padding:6px;background:#1a2e22}#clipMenu button{flex:1;padding:8px;border:0;border-radius:8px;font-weight:700}
+#footer{padding:6px;background:#0D5C3F;display:flex;gap:6px}#footer button{flex:1;padding:11px;border:0;border-radius:10px;font-weight:900;font-size:12px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+#modalBox{background:#fff;color:#000;width:100%;max-width:360px;border-radius:14px;padding:14px}#modalBox input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px}#modalBox button{width:100%;padding:11px;border:0;border-radius:8px;background:#0D5C3F;color:#fff;font-weight:800;margin-top:6px}
+#status{text-align:center;font-size:11px;padding:3px;color:#ffe082;background:#111}
+#finalVideo{width:100%;height:100%;display:none;object-fit:contain}
+</style></head><body>
+<header><div><b>🕌 Al Ummah Islamic Daawa</b><br><span id="headSub">Sheikh Abdallah Uzairu</span></div><div style="text-align:right"><span id="modeLabel">TIKTOK 9:16</span><br><span>100% Offline</span></div></header>
+<div id="preview"><canvas id="cv"></canvas><video id="finalVideo" controls playsinline></video><img id="badge" src="logo.png"><div id="badgeName">Al Ummah Islamic Daawa Association</div><div id="lower"><div id="lowerInner"></div></div><div id="social"><div style="font-size:34px">❤️ 👍 🔥</div><h3>SUBSCRIBE</h3><div>TikTok • Like • Follow • Share</div><b id="socialTxt">Like, Share, Follow Al Ummah Islamic Daawa Association</b></div></div>
+<div id="status">Badge = Sheikh Photo • Tap CHANGE BADGE to use different photo for this video</div>
+<div id="controls">
+<button class="btn" onclick="openAdd()">➕ ADD<br>Video / Pic / Audio</button>
+<button class="btn y" onclick="openEdit()">✏️ EDIT<br>Lower Messages</button>
+<button class="btn" onclick="document.getElementById('badgeInput').click()">🖼️ CHANGE<br>BADGE</button>
+<button class="btn" onclick="resetBadge()">↩ RESET<br>To Sheikh</button>
+<input type="file" id="badgeInput" accept="image/*" hidden>
+<button class="btn" onclick="toggleMode()">🔄 MODE<br>TikTok / YouTube</button>
+</div>
+<div id="clipMenu"><button onclick="moveClip(-1)" style="background:#FFC107">◀ Left</button><button onclick="splitClip()" style="background:#2196F3;color:#fff">✂️ Split</button><button onclick="moveClip(1)" style="background:#FFC107">Right ▶</button><button onclick="deleteClip()" style="background:#E62117;color:#fff">🗑 Delete</button></div>
+<div id="tracks">
+<div class="track" id="trackVideo"><h4>🎬 VIDEO TRACK</h4><div class="clips" id="vClips"></div></div>
+<div class="track" id="trackPic"><h4>🖼️ PICTURE TRACK - Each 4 sec • Auto Zoom</h4><div class="clips" id="pClips"></div></div>
+<div class="track" id="trackAudio"><h4>🎵 AUDIO TRACK</h4><div class="clips" id="aClips"></div></div>
+</div>
+<div id="footer">
+<button onclick="startJob()" style="background:#FFC107;color:#000">▶ START JOB<br><small>2 Jobs Auto</small></button>
+<button onclick="downloadFinal('tiktok')" style="background:#fff;color:#000">⬇ TikTok</button>
+<button onclick="downloadFinal('youtube')" style="background:#E62117;color:#fff">⬇ YouTube</button>
+<button onclick="shareOne()" style="background:#000;color:#fff;border:1px solid #fff">📤 SHARE<br>One Touch</button>
+</div>
+<input type="file" id="fileVideo" accept="video/*" multiple hidden><input type="file" id="filePic" accept="image/*" multiple hidden><input type="file" id="fileAudio" accept="audio/*" multiple hidden>
+<div id="modal"><div id="modalBox"><h3>Edit Lower Messages</h3>
+<label>Company</label><input id="inCompany" value="Al Ummah Islamic Daawa Association">
+<label>Video Title / Topic</label><input id="inTitle" value="Tawheed - The Oneness of Allah">
+<label>Sheikh Name</label><input id="inName" value="Sheikh Abdallah Uzairu">
+<label>Phone / Contact</label><input id="inPhone" value="0731797444 / 0779579987">
+<label>Location</label><input id="inLoc" value="Kampala, Uganda">
+<label>Rename File</label><input id="inFile" value="Al-Ummah Daawa Association">
+<button onclick="saveEdit()">✅ SAVE - Show Automatically</button><button onclick="closeModal()" style="background:#999">Close</button></div></div>
+<script>
+let videos=[],pics=[],audios=[],sel=null,selType='',mode='tiktok',finalBlobs={},finalUrls={},cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let data={company:'Al Ummah Islamic Daawa Association',title:'Tawheed - The Oneness of Allah',name:'Sheikh Abdallah Uzairu',phone:'0731797444 / 0779579987',loc:'Kampala, Uganda',file:'Al-Ummah Daawa Association'};
+function updateLower(){document.getElementById('lowerInner').innerHTML=`<b style="color:yellow">🤲 ${data.name}</b><b style="color:#4dff88">📞 ${data.phone}</b><b style="color:#fff">${data.company}</b><b style="color:cyan">📌 ${data.title} • ${data.loc}</b>`;document.getElementById('badgeName').innerText=data.company;document.getElementById('headSub').innerText=data.name;document.getElementById('socialTxt').innerText=`Like, Share, Follow ${data.company}`;}updateLower();
+function openAdd(){let c=prompt('What to add? Type: 1=Video 2=Picture 3=Audio','1');if(c=='1')document.getElementById('fileVideo').click();if(c=='2')document.getElementById('filePic').click();if(c=='3')document.getElementById('fileAudio').click();}
+function openEdit(){document.getElementById('modal').style.display='flex';document.getElementById('inCompany').value=data.company;document.getElementById('inTitle').value=data.title;document.getElementById('inName').value=data.name;document.getElementById('inPhone').value=data.phone;document.getElementById('inLoc').value=data.loc;document.getElementById('inFile').value=data.file}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function saveEdit(){data={company:document.getElementById('inCompany').value,title:document.getElementById('inTitle').value,name:document.getElementById('inName').value,phone:document.getElementById('inPhone').value,loc:document.getElementById('inLoc').value,file:document.getElementById('inFile').value};updateLower();closeModal();alert('Saved!')}
+function toggleMode(){mode=mode=='tiktok'?'youtube':'tiktok';document.getElementById('modeLabel').innerText=mode=='tiktok'?'TIKTOK 9:16':'YOUTUBE 16:9'}
+function resetBadge(){document.getElementById('badge').src='logo.png';document.getElementById('status').innerText='Badge reset to Sheikh Photo';}
+document.getElementById('badgeInput').onchange=e=>{let f=e.target.files[0];if(f){document.getElementById('badge').src=URL.createObjectURL(f);document.getElementById('status').innerText='Badge changed for this video - Tap RESET to go back to Sheikh'}};
+document.getElementById('fileVideo').onchange=e=>{videos.push(...e.target.files);render()};
+document.getElementById('filePic').onchange=e=>{pics.push(...e.target.files);render()};
+document.getElementById('fileAudio').onchange=e=>{audios.push(...e.target.files);render()};
+function render(){document.getElementById('trackVideo').classList.toggle('show',videos.length>0);document.getElementById('trackPic').classList.toggle('show',pics.length>0);document.getElementById('trackAudio').classList.toggle('show',audios.length>0);
+document.getElementById('vClips').innerHTML=videos.map((f,i)=>`<div class="clip ${selType=='v'&&sel==i?'active':''}" onclick="selectClip('v',${i})">🎬 ${f.name.slice(0,12)}<small>${i+1}</small></div>`).join('')+`<div class="plus" onclick="document.getElementById('fileVideo').click()">+</div>`;
+document.getElementById('pClips').innerHTML=pics.map((f,i)=>`<div class="clip ${selType=='p'&&sel==i?'active':''}" onclick="selectClip('p',${i})">🖼️ ${f.name.slice(0,12)}<small>4s</small></div>`).join('')+`<div class="plus" onclick="document.getElementById('filePic').click()">+</div>`;
+document.getElementById('aClips').innerHTML=audios.map((f,i)=>`<div class="clip ${selType=='a'&&sel==i?'active':''}" onclick="selectClip('a',${i})">🎵 ${f.name.slice(0,12)}</div>`).join('')+`<div class="plus" onclick="document.getElementById('fileAudio').click()">+</div>`;}
+function selectClip(t,i){sel=i;selType=t;document.getElementById('clipMenu').style.display='flex';render()}
+function moveClip(d){let arr=selType=='v'?videos:selType=='p'?pics:audios;let ni=sel+d;if(ni<0||ni>=arr.length)return;[arr[sel],arr[ni]]=[arr[ni],arr[sel]];sel=ni;render()}
+function deleteClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;arr.splice(sel,1);sel=null;document.getElementById('clipMenu').style.display='none';render()}
+function splitClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;if(!arr[sel])return;arr.splice(sel+1,0,arr[sel]);alert('Split done');render()}
+async function renderOne(m){
+let W=m=='tiktok'?1080:1920,H=m=='tiktok'?1920:1080;let c=document.createElement('canvas');c.width=W;c.height=H;let x=c.getContext('2d');let s=c.captureStream(30);let rec=new MediaRecorder(s,{videoBitsPerSecond:6000000});let ch=[];rec.ondataavailable=e=>ch.push(e.data);rec.start();
+let wait=ms=>new Promise(r=>setTimeout(r,ms));let drawOv=()=>{let b=document.getElementById('badge');if(b.src){x.save();x.beginPath();x.arc(W-80,80,48,0,7);x.clip();try{x.drawImage(b,W-128,32,96,96)}catch(e){}x.restore();x.strokeStyle='gold';x.lineWidth=5;x.beginPath();x.arc(W-80,80,48,0,7);x.stroke()}x.fillStyle='rgba(0,0,0,.68)';x.fillRect(25,H-200,W-50,170);x.fillStyle='yellow';x.font='bold 30px Arial';x.fillText(data.name,40,H-160);x.fillStyle='#4dff88';x.font='bold 26px Arial';x.fillText(data.phone,40,H-125);x.fillStyle='white';x.font='22px Arial';x.fillText(data.company,40,H-95);x.fillStyle='cyan';x.font='bold 24px Arial';x.fillText(data.title+' - '+data.loc,40,H-65)};
+let social=async()=>{for(let i=0;i<150;i++){x.fillStyle='#0D5C3F';x.fillRect(0,0,W,H);x.fillStyle='white';x.font='bold 60px Arial';x.textAlign='center';x.fillText('❤️ LIKE',W/2,H/2-80);x.fillStyle='red';x.fillRect(W/2-180,H/2-30,360,80);x.fillStyle='white';x.fillText('SUBSCRIBE',W/2,H/2+25);x.font='bold 32px Arial';x.fillText('TikTok Like • Follow • Share',W/2,H/2+110);x.fillText('Like, Share, Follow '+data.company,W/2,H/2+160);drawOv();await wait(33)}};
+document.getElementById('status').innerText='⏳ Making '+m+' ...';await social();
+for(let f of videos){let url=URL.createObjectURL(f);let v=document.createElement('video');v.src=url;v.muted=true;await new Promise(r=>v.onloadedmetadata=r);await v.play();let st=Date.now();while(Date.now()-st<Math.min(v.duration*1000,12000)&&!v.ended){x.fillStyle='black';x.fillRect(0,0,W,H);let r=Math.max(W/v.videoWidth,H/v.videoHeight);x.drawImage(v,(W-v.videoWidth*r)/2,(H-v.videoHeight*r)/2,v.videoWidth*r,H);drawOv();await wait(33)}v.pause()}
+for(let f of pics){let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);for(let i=0;i<120;i++){let z=1+i*0.0015;let r=Math.max(W*z/img.width,H*z/img.height);x.fillStyle='black';x.fillRect(0,0,W,H);x.drawImage(img,(W-img.width*r)/2,(H-img.height*r)/2,img.width*r,img.height*r);drawOv();await wait(33)}}
+await social();await social();rec.stop();await new Promise(r=>rec.onstop=r);return new Blob(ch,{type:'video/webm'});}
+async function startJob(){if(!videos.length&&!pics.length){alert('Add at least 1 video or picture');return}document.getElementById('status').innerText='⏳ STARTING 2 JOBS - TikTok + YouTube...';finalBlobs['tiktok']=await renderOne('tiktok');finalBlobs['youtube']=await renderOne('youtube');finalUrls['tiktok']=URL.createObjectURL(finalBlobs['tiktok']);finalUrls['youtube']=URL.createObjectURL(finalBlobs['youtube']);let fv=document.getElementById('finalVideo');fv.src=finalUrls['tiktok'];fv.style.display='block';document.getElementById('cv').style.display='none';fv.play();document.getElementById('status').innerText='✅ DONE! 2 Videos Ready';alert('Done! 2 Jobs Finished')}
+function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first');return}let a=document.createElement('a');a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.webm`;a.click()}
+async function shareOne(){if(!finalBlobs['tiktok']){alert('Press START JOB first');return}let file=new File([finalBlobs['tiktok']],`${data.file}.webm`,{type:'video/webm'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:data.title,text:data.company})}else{downloadFinal('tiktok')}}
+render();
+</script></body></html>
