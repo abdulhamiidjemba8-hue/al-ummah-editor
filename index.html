@@ -5,7 +5,6 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial;background:#06130c;color:#fff;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 header{background:#0D5C3F;padding:6px 10px;display:flex;justify-content:space-between;align-items:center}
-header b{font-size:14px}header span{font-size:11px}
 #preview{position:relative;background:#000;height:42dvh;overflow:hidden;flex-shrink:0}
 #preview canvas{width:100%;height:100%;object-fit:cover;display:block}
 #badge{position:absolute;top:8px;right:8px;width:52px;height:52px;border-radius:50%;border:3px solid gold;object-fit:cover;background:#fff;z-index:5}
@@ -14,8 +13,6 @@ header b{font-size:14px}header span{font-size:11px}
 @keyframes slide{0%{transform:translateX(-100%);opacity:0}10%{transform:translateX(10px);opacity:1}80%{transform:translateX(20px);opacity:1}90%{transform:translateX(110%);opacity:0}100%{transform:translateX(-100%);opacity:0}}
 #lowerInner{background:linear-gradient(90deg,#0D5C3F,#000);border-left:5px solid gold;padding:6px 10px;border-radius:0 10px 10px 0}
 #lowerInner b{display:block;font-size:12px;line-height:1.3}
-#social{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.55);z-index:6;text-align:center}
-#social h3{background:red;padding:8px 18px;border-radius:20px;margin:6px}
 #controls{display:flex;gap:6px;padding:6px;background:#0a1f14}
 .btn{flex:1;border:0;border-radius:10px;padding:9px 4px;font-weight:800;font-size:11px;cursor:pointer;color:#fff;background:#0D5C3F}
 .btn.y{background:#FFC107;color:#000}
@@ -27,14 +24,15 @@ header b{font-size:14px}header span{font-size:11px}
 .plus{min-width:48px;height:48px;border:2px dashed #4dff88;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#4dff88;cursor:pointer}
 #clipMenu{display:none;gap:6px;padding:6px;background:#1a2e22}#clipMenu button{flex:1;padding:8px;border:0;border-radius:8px;font-weight:700}
 #footer{padding:6px;background:#0D5C3F;display:flex;gap:6px}#footer button{flex:1;padding:11px;border:0;border-radius:10px;font-weight:900;font-size:12px}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+#modal,#addModal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
 #modalBox{background:#fff;color:#000;width:100%;max-width:360px;border-radius:14px;padding:14px}#modalBox input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px}#modalBox button{width:100%;padding:11px;border:0;border-radius:8px;background:#0D5C3F;color:#fff;font-weight:800;margin-top:6px}
+.addBtn{width:100%;padding:16px;border:0;border-radius:12px;font-weight:900;font-size:16px;margin:6px 0;cursor:pointer;color:#fff}
 #status{text-align:center;font-size:11px;padding:3px;color:#ffe082;background:#111}
 #finalVideo{width:100%;height:100%;display:none;object-fit:contain}
 </style></head><body>
 <header><div><b>🕌 Al Ummah Islamic Daawa</b><br><span id="headSub">Sheikh Abdallah Uzairu</span></div><div style="text-align:right"><span id="modeLabel">TIKTOK 9:16</span><br><span>100% Offline</span></div></header>
-<div id="preview"><canvas id="cv"></canvas><video id="finalVideo" controls playsinline></video><img id="badge" src="logo.png"><div id="badgeName">Al Ummah Islamic Daawa Association</div><div id="lower"><div id="lowerInner"></div></div><div id="social"><div style="font-size:34px">❤️ 👍 🔥</div><h3>SUBSCRIBE</h3><div>TikTok • Like • Follow • Share</div><b id="socialTxt">Like, Share, Follow Al Ummah Islamic Daawa Association</b></div></div>
-<div id="status">Badge = Sheikh Photo • Tap CHANGE BADGE to use different photo for this video</div>
+<div id="preview"><canvas id="cv"></canvas><video id="finalVideo" controls playsinline></video><img id="badge" src="logo.png"><div id="badgeName">Al Ummah Islamic Daawa Association</div><div id="lower"><div id="lowerInner"></div></div></div>
+<div id="status">Badge = Sheikh Photo • Tap ADD to add Video / Picture / Audio</div>
 <div id="controls">
 <button class="btn" onclick="openAdd()">➕ ADD<br>Video / Pic / Audio</button>
 <button class="btn y" onclick="openEdit()">✏️ EDIT<br>Lower Messages</button>
@@ -56,6 +54,15 @@ header b{font-size:14px}header span{font-size:11px}
 <button onclick="shareOne()" style="background:#000;color:#fff;border:1px solid #fff">📤 SHARE<br>One Touch</button>
 </div>
 <input type="file" id="fileVideo" accept="video/*" multiple hidden><input type="file" id="filePic" accept="image/*" multiple hidden><input type="file" id="fileAudio" accept="audio/*" multiple hidden>
+
+<!-- ADD MENU - NEW -->
+<div id="addModal"><div id="modalBox" style="text-align:center"><h3>What do you want to add?</h3>
+<button class="addBtn" style="background:#0D5C3F" onclick="pickFile('video')">🎬 ADD VIDEO</button>
+<button class="addBtn" style="background:#FFC107;color:#000" onclick="pickFile('pic')">🖼️ ADD PICTURE</button>
+<button class="addBtn" style="background:#2196F3" onclick="pickFile('audio')">🎵 ADD AUDIO</button>
+<button class="addBtn" style="background:#999" onclick="closeAdd()">❌ CLOSE</button>
+</div></div>
+
 <div id="modal"><div id="modalBox"><h3>Edit Lower Messages</h3>
 <label>Company</label><input id="inCompany" value="Al Ummah Islamic Daawa Association">
 <label>Video Title / Topic</label><input id="inTitle" value="Tawheed - The Oneness of Allah">
@@ -63,25 +70,28 @@ header b{font-size:14px}header span{font-size:11px}
 <label>Phone / Contact</label><input id="inPhone" value="0731797444 / 0779579987">
 <label>Location</label><input id="inLoc" value="Kampala, Uganda">
 <label>Rename File</label><input id="inFile" value="Al-Ummah Daawa Association">
-<button onclick="saveEdit()">✅ SAVE - Show Automatically</button><button onclick="closeModal()" style="background:#999">Close</button></div></div>
+<button onclick="saveEdit()">✅ SAVE</button><button onclick="closeModal()" style="background:#999">Close</button></div></div>
 <script>
 let videos=[],pics=[],audios=[],sel=null,selType='',mode='tiktok',finalBlobs={},finalUrls={},cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let data={company:'Al Ummah Islamic Daawa Association',title:'Tawheed - The Oneness of Allah',name:'Sheikh Abdallah Uzairu',phone:'0731797444 / 0779579987',loc:'Kampala, Uganda',file:'Al-Ummah Daawa Association'};
-function updateLower(){document.getElementById('lowerInner').innerHTML=`<b style="color:yellow">🤲 ${data.name}</b><b style="color:#4dff88">📞 ${data.phone}</b><b style="color:#fff">${data.company}</b><b style="color:cyan">📌 ${data.title} • ${data.loc}</b>`;document.getElementById('badgeName').innerText=data.company;document.getElementById('headSub').innerText=data.name;document.getElementById('socialTxt').innerText=`Like, Share, Follow ${data.company}`;}updateLower();
-function openAdd(){let c=prompt('What to add? Type: 1=Video 2=Picture 3=Audio','1');if(c=='1')document.getElementById('fileVideo').click();if(c=='2')document.getElementById('filePic').click();if(c=='3')document.getElementById('fileAudio').click();}
-function openEdit(){document.getElementById('modal').style.display='flex';document.getElementById('inCompany').value=data.company;document.getElementById('inTitle').value=data.title;document.getElementById('inName').value=data.name;document.getElementById('inPhone').value=data.phone;document.getElementById('inLoc').value=data.loc;document.getElementById('inFile').value=data.file}
+function updateLower(){document.getElementById('lowerInner').innerHTML=`<b style="color:yellow">🤲 ${data.name}</b><b style="color:#4dff88">📞 ${data.phone}</b><b style="color:#fff">${data.company}</b><b style="color:cyan">📌 ${data.title} • ${data.loc}</b>`;document.getElementById('badgeName').innerText=data.company;document.getElementById('headSub').innerText=data.name;}updateLower();
+// NEW ADD SYSTEM
+function openAdd(){document.getElementById('addModal').style.display='flex'}
+function closeAdd(){document.getElementById('addModal').style.display='none'}
+function pickFile(type){closeAdd();if(type=='video')document.getElementById('fileVideo').click();if(type=='pic')document.getElementById('filePic').click();if(type=='audio')document.getElementById('fileAudio').click()}
+function openEdit(){document.getElementById('modal').style.display='flex'}
 function closeModal(){document.getElementById('modal').style.display='none'}
 function saveEdit(){data={company:document.getElementById('inCompany').value,title:document.getElementById('inTitle').value,name:document.getElementById('inName').value,phone:document.getElementById('inPhone').value,loc:document.getElementById('inLoc').value,file:document.getElementById('inFile').value};updateLower();closeModal();alert('Saved!')}
 function toggleMode(){mode=mode=='tiktok'?'youtube':'tiktok';document.getElementById('modeLabel').innerText=mode=='tiktok'?'TIKTOK 9:16':'YOUTUBE 16:9'}
 function resetBadge(){document.getElementById('badge').src='logo.png';document.getElementById('status').innerText='Badge reset to Sheikh Photo';}
-document.getElementById('badgeInput').onchange=e=>{let f=e.target.files[0];if(f){document.getElementById('badge').src=URL.createObjectURL(f);document.getElementById('status').innerText='Badge changed for this video - Tap RESET to go back to Sheikh'}};
-document.getElementById('fileVideo').onchange=e=>{videos.push(...e.target.files);render()};
-document.getElementById('filePic').onchange=e=>{pics.push(...e.target.files);render()};
-document.getElementById('fileAudio').onchange=e=>{audios.push(...e.target.files);render()};
+document.getElementById('badgeInput').onchange=e=>{let f=e.target.files[0];if(f){document.getElementById('badge').src=URL.createObjectURL(f);document.getElementById('status').innerText='Badge changed for this video'}};
+document.getElementById('fileVideo').onchange=e=>{videos.push(...e.target.files);render();document.getElementById('status').innerText='✅ Video added: '+e.target.files.length};
+document.getElementById('filePic').onchange=e=>{pics.push(...e.target.files);render();document.getElementById('status').innerText='✅ Picture added: '+e.target.files.length};
+document.getElementById('fileAudio').onchange=e=>{audios.push(...e.target.files);render();document.getElementById('status').innerText='✅ Audio added: '+e.target.files.length};
 function render(){document.getElementById('trackVideo').classList.toggle('show',videos.length>0);document.getElementById('trackPic').classList.toggle('show',pics.length>0);document.getElementById('trackAudio').classList.toggle('show',audios.length>0);
-document.getElementById('vClips').innerHTML=videos.map((f,i)=>`<div class="clip ${selType=='v'&&sel==i?'active':''}" onclick="selectClip('v',${i})">🎬 ${f.name.slice(0,12)}<small>${i+1}</small></div>`).join('')+`<div class="plus" onclick="document.getElementById('fileVideo').click()">+</div>`;
-document.getElementById('pClips').innerHTML=pics.map((f,i)=>`<div class="clip ${selType=='p'&&sel==i?'active':''}" onclick="selectClip('p',${i})">🖼️ ${f.name.slice(0,12)}<small>4s</small></div>`).join('')+`<div class="plus" onclick="document.getElementById('filePic').click()">+</div>`;
-document.getElementById('aClips').innerHTML=audios.map((f,i)=>`<div class="clip ${selType=='a'&&sel==i?'active':''}" onclick="selectClip('a',${i})">🎵 ${f.name.slice(0,12)}</div>`).join('')+`<div class="plus" onclick="document.getElementById('fileAudio').click()">+</div>`;}
+document.getElementById('vClips').innerHTML=videos.map((f,i)=>`<div class="clip ${selType=='v'&&sel==i?'active':''}" onclick="selectClip('v',${i})">🎬 ${f.name.slice(0,12)}<small>${i+1}</small></div>`).join('')+`<div class="plus" onclick="pickFile('video')">+</div>`;
+document.getElementById('pClips').innerHTML=pics.map((f,i)=>`<div class="clip ${selType=='p'&&sel==i?'active':''}" onclick="selectClip('p',${i})">🖼️ ${f.name.slice(0,12)}<small>4s</small></div>`).join('')+`<div class="plus" onclick="pickFile('pic')">+</div>`;
+document.getElementById('aClips').innerHTML=audios.map((f,i)=>`<div class="clip ${selType=='a'&&sel==i?'active':''}" onclick="selectClip('a',${i})">🎵 ${f.name.slice(0,12)}</div>`).join('')+`<div class="plus" onclick="pickFile('audio')">+</div>`;}
 function selectClip(t,i){sel=i;selType=t;document.getElementById('clipMenu').style.display='flex';render()}
 function moveClip(d){let arr=selType=='v'?videos:selType=='p'?pics:audios;let ni=sel+d;if(ni<0||ni>=arr.length)return;[arr[sel],arr[ni]]=[arr[ni],arr[sel]];sel=ni;render()}
 function deleteClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;arr.splice(sel,1);sel=null;document.getElementById('clipMenu').style.display='none';render()}
