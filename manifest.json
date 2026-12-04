@@ -1,0 +1,11 @@
+{
+  "name": "Al Ummah Islamic Daawa Editor",
+  "short_name": "Al Ummah Editor",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D5C3F",
+  "theme_color": "#0D5C3F",
+  "icons": [
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
