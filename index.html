@@ -4,45 +4,44 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><meta name="theme-color" content="#0D5C3F">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial;background:#06130c;color:#fff;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-header{background:#0D5C3F;padding:6px 10px;display:flex;justify-content:space-between;align-items:center}
-#preview{position:relative;background:#000;height:44dvh;overflow:hidden;flex-shrink:0}
+header{background:#0D5C3F;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+#preview{position:relative;background:#000;height:36dvh;overflow:hidden;flex-shrink:0}
 #preview canvas{width:100%;height:100%;object-fit:cover;display:block}
-#badge{position:absolute;top:8px;right:8px;width:56px;height:56px;border-radius:50%;border:3px solid gold;object-fit:cover;background:#fff;z-index:5}
-#badgeName{position:absolute;top:68px;right:2px;background:linear-gradient(90deg,#0D5C3F,#000);border:1px solid gold;font-size:9px;padding:4px 6px;border-radius:8px;max-width:125px;text-align:center;z-index:5;animation:badgeIn 1s ease}
-@keyframes badgeIn{0%{opacity:0;transform:translateY(-10px) scale(.8)}100%{opacity:1;transform:translateY(0) scale(1)}}
+#badge{position:absolute;top:8px;right:8px;width:48px;height:48px;border-radius:50%;border:3px solid gold;object-fit:cover;background:#fff;z-index:5}
+#badgeName{position:absolute;top:60px;right:2px;background:linear-gradient(90deg,#0D5C3F,#000);border:1px solid gold;font-size:8px;padding:3px 5px;border-radius:8px;max-width:115px;text-align:center;z-index:5}
 #lower{position:absolute;left:0;bottom:8px;z-index:5;width:100%;overflow:hidden;pointer-events:none}
 #lowerLeft,#lowerRight{position:absolute;left:0;bottom:0;white-space:nowrap;padding:7px 12px;border-radius:0 12px 12px 0;font-size:12px;line-height:1.4;opacity:0}
 #lowerLeft{background:linear-gradient(90deg,#0D5C3F,#000);border-left:6px solid gold;animation:leftAnim 7s infinite}
 #lowerRight{background:linear-gradient(90deg,#000,#8B6914);border-right:6px solid #FFC107;right:0;left:auto;border-radius:12px 0 0 12px;border-left:0;animation:rightAnim 7s infinite}
 @keyframes leftAnim{0%{transform:translateX(-110%);opacity:0}5%{transform:translateX(0);opacity:1}40%{transform:translateX(0);opacity:1}48%{transform:translateX(-110%);opacity:0}100%{opacity:0}}
 @keyframes rightAnim{0%,50%{transform:translateX(110%);opacity:0}55%{transform:translateX(0);opacity:1}90%{transform:translateX(0);opacity:1}98%{transform:translateX(110%);opacity:0}100%{opacity:0}}
-#controls{display:flex;gap:6px;padding:6px;background:#0a1f14;flex-wrap:wrap}
-.btn{flex:1;min-width:70px;border:0;border-radius:10px;padding:9px 4px;font-weight:800;font-size:11px;cursor:pointer;color:#fff;background:#0D5C3F}
+#controls{display:flex;gap:3px;padding:3px;background:#0a1f14;flex-wrap:nowrap}
+.btn{flex:1;min-width:52px;border:0;border-radius:8px;padding:5px 2px;font-weight:700;font-size:9px;line-height:1.2;cursor:pointer;color:#fff;background:#0D5C3F}
 .btn.y{background:#FFC107;color:#000}.btn.g{background:#00C853}.btn.r{background:#E62117}
-#tracks{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;background:#071a10}
-.track{background:#12261b;border-radius:10px;padding:6px;display:none}.track.show{display:block}
-.clips{display:flex;gap:6px;overflow-x:auto}
-.clip{min-width:70px;height:48px;background:#0D5C3F;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;border:2px solid transparent;cursor:pointer;padding:2px}
+#tracks{flex:1;min-height:200px;overflow-y:auto;padding:5px;display:flex;flex-direction:column;gap:6px;background:#071a10}
+.track{background:#12261b;border-radius:10px;padding:8px;display:none}.track.show{display:block}
+.clips{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.clip{min-width:68px;height:56px;background:#0D5C3F;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:9px;text-align:center;border:2px solid transparent;cursor:pointer;padding:2px}
 .clip.active{border-color:yellow}
-.plus{min-width:48px;height:48px;border:2px dashed #4dff88;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#4dff88;cursor:pointer}
-#clipMenu{display:none;gap:6px;padding:6px;background:#1a2e22}#clipMenu button{flex:1;padding:8px;border:0;border-radius:8px;font-weight:700}
-#footer{padding:6px;background:#0D5C3F;display:flex;gap:6px}#footer button{flex:1;padding:11px;border:0;border-radius:10px;font-weight:900;font-size:12px}
+.plus{min-width:44px;height:56px;border:2px dashed #4dff88;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#4dff88;cursor:pointer}
+#clipMenu{display:none;gap:4px;padding:4px;background:#1a2e22}#clipMenu button{flex:1;padding:6px;border:0;border-radius:8px;font-weight:700;font-size:11px}
+#footer{padding:4px;background:#0D5C3F;display:flex;gap:4px}#footer button{flex:1;padding:7px 2px;border:0;border-radius:8px;font-weight:800;font-size:10px;line-height:1.2}
 #modal,#addModal,#progressModal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
 #modalBox{background:#fff;color:#000;width:100%;max-width:360px;border-radius:14px;padding:14px}#modalBox input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px}#modalBox button{width:100%;padding:11px;border:0;border-radius:8px;background:#0D5C3F;color:#fff;font-weight:800;margin-top:6px}
-.addBtn{width:100%;padding:16px;border:0;border-radius:12px;font-weight:900;font-size:16px;margin:6px 0;cursor:pointer;color:#fff}
-#status{text-align:center;font-size:11px;padding:4px;color:#ffe082;background:#111}
+.addBtn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;font-size:15px;margin:5px 0;cursor:pointer;color:#fff}
+#status{text-align:center;font-size:10px;padding:3px;color:#ffe082;background:#111}
 #finalVideo{width:100%;height:100%;display:none;object-fit:contain}
 #playOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none}
-#playOverlay span{font-size:60px;background:rgba(0,0,0,.5);border-radius:50%;width:90px;height:90px;display:flex;align-items:center;justify-content:center}
+#playOverlay span{font-size:50px;background:rgba(0,0,0,.5);border-radius:50%;width:80px;height:80px;display:flex;align-items:center;justify-content:center}
 #barWrap{width:100%;height:14px;background:#ddd;border-radius:10px;overflow:hidden;margin:10px 0}#bar{height:100%;width:0%;background:#0D5C3F;transition:width .3s}
 </style></head><body>
 <header><div><b>🕌 Al Ummah Islamic Daawa</b><br><span id="headSub">Sheikh Abdallah Uzairu</span></div><div style="text-align:right"><span id="modeLabel">TIKTOK 9:16</span><br><span>100% Offline</span></div></header>
 <div id="preview"><canvas id="cv"></canvas><video id="finalVideo" controls playsinline></video><div id="playOverlay"><span id="playIcon">▶️</span></div><img id="badge" src="logo.png"><div id="badgeName">Al Ummah Islamic<br>Daawa Association</div><div id="lower"><div id="lowerLeft"></div><div id="lowerRight"></div></div></div>
-<div id="status">Tap ADD > Add Video > Tap PLAY to see LEFT then RIGHT animation</div>
+<div id="status">Tap ADD > Add Video > Tap PLAY</div>
 <div id="controls">
-<button class="btn" onclick="openAdd()">➕ ADD<br>Video / Pic / Audio</button>
-<button class="btn g" id="playBtn" onclick="togglePreview()">▶ PLAY<br>PREVIEW</button>
-<button class="btn y" onclick="openEdit()">✏️ EDIT<br>Texts</button>
+<button class="btn" onclick="openAdd()">➕ ADD</button>
+<button class="btn g" id="playBtn" onclick="togglePreview()">▶ PLAY</button>
+<button class="btn y" onclick="openEdit()">✏️ EDIT</button>
 <button class="btn" onclick="document.getElementById('badgeInput').click()">🖼️ BADGE</button>
 <button class="btn" onclick="toggleMode()">🔄 MODE</button>
 <input type="file" id="badgeInput" accept="image/*" hidden>
@@ -54,7 +53,7 @@ header{background:#0D5C3F;padding:6px 10px;display:flex;justify-content:space-be
 <div class="track" id="trackAudio"><h4>🎵 AUDIO</h4><div class="clips" id="aClips"></div></div>
 </div>
 <div id="footer">
-<button onclick="startJob()" style="background:#FFC107;color:#000">▶ START JOB<br><small>Guaranteed</small></button>
+<button onclick="startJob()" style="background:#FFC107;color:#000">▶ START JOB</button>
 <button onclick="downloadFinal('tiktok')" style="background:#fff;color:#000">⬇ TikTok</button>
 <button onclick="downloadFinal('youtube')" style="background:#E62117;color:#fff">⬇ YouTube</button>
 <button onclick="shareOne()" style="background:#000;color:#fff;border:1px solid #fff">📤 SHARE</button>
@@ -98,32 +97,27 @@ function moveClip(d){let arr=selType=='v'?videos:selType=='p'?pics:audios;let ni
 function deleteClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;arr.splice(sel,1);sel=null;document.getElementById('clipMenu').style.display='none';render()}
 function splitClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;if(!arr[sel])return;arr.splice(sel+1,0,arr[sel]);alert('Split done');render()}
 function togglePreview(){if(isPlaying)stopPreview();else playPreview()}
-function stopPreview(){isPlaying=false;if(previewVideo){try{previewVideo.pause()}catch(e){}previewVideo=null}if(previewRAF)cancelAnimationFrame(previewRAF);document.getElementById('playBtn').innerHTML='▶ PLAY<br>PREVIEW';document.getElementById('playIcon').innerText='▶️';document.getElementById('playOverlay').style.display='flex';}
-async function playSingleVideo(i){stopPreview();let f=videos[i];if(!f)return;isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP<br>PREVIEW';document.getElementById('playIcon').innerText='';document.getElementById('playOverlay').style.display='none';let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}let draw=()=>{if(!isPlaying)return;cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){stopPreview();return}previewRAF=requestAnimationFrame(draw)};draw()}
+function stopPreview(){isPlaying=false;if(previewVideo){try{previewVideo.pause()}catch(e){}previewVideo=null}if(previewRAF)cancelAnimationFrame(previewRAF);document.getElementById('playBtn').innerHTML='▶ PLAY';document.getElementById('playIcon').innerText='▶️';document.getElementById('playOverlay').style.display='flex';}
+async function playSingleVideo(i){stopPreview();let f=videos[i];if(!f)return;isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playIcon').innerText='';document.getElementById('playOverlay').style.display='none';let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}let draw=()=>{if(!isPlaying)return;cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){stopPreview();return}previewRAF=requestAnimationFrame(draw)};draw()}
 async function showSinglePic(i){stopPreview();let f=pics[i];let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);let r=Math.max(cv.width/img.width,cv.height/img.height);ctx.drawImage(img,(cv.width-img.width*r)/2,(cv.height-img.height*r)/2,img.width*r,img.height*r)}
-async function playPreview(){if(!videos.length&&!pics.length){alert('Add video or picture first');return}document.getElementById('finalVideo').style.display='none';document.getElementById('cv').style.display='block';isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP<br>PREVIEW';document.getElementById('playOverlay').style.display='none';document.getElementById('status').innerText='▶ Playing - Left then Right animation...';
+async function playPreview(){if(!videos.length&&!pics.length){alert('Add video or picture first');return}document.getElementById('finalVideo').style.display='none';document.getElementById('cv').style.display='block';isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playOverlay').style.display='none';document.getElementById('status').innerText='▶ Playing...';
 for(let i=0;i<videos.length&&isPlaying;i++){let f=videos[i];let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}await new Promise(res=>{let draw=()=>{if(!isPlaying){res();return}cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){res();return}previewRAF=requestAnimationFrame(draw)};draw()});try{v.pause()}catch(e){}}
 for(let i=0;i<pics.length&&isPlaying;i++){let f=pics[i];let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);let st=Date.now();await new Promise(res=>{let draw=()=>{if(!isPlaying||Date.now()-st>4000){res();return}cv.width=cv.clientWidth;cv.height=cv.clientHeight;let z=1+(Date.now()-st)/4000*0.2;let r=Math.max(cv.width*z/img.width,cv.height*z/img.height);ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,(cv.width-img.width*r)/2,(cv.height-img.height*r)/2,img.width*r,img.height*r);previewRAF=requestAnimationFrame(draw)};draw()})}
 if(isPlaying){stopPreview();document.getElementById('status').innerText='✅ Preview finished - Tap START JOB'}}
-// --- DRAW ANIMATED OVERLAYS FOR FINAL VIDEO ---
 function drawAnimatedOverlay(x,W,H,elapsed){
-  // Badge + Company below badge - appears after 1 sec, pops
   let badgeAlpha = elapsed<1? elapsed : 1;
   let scale = elapsed<1? 0.7+0.3*elapsed : 1;
   let bs=96*scale, bx=W-128, by=32;
   x.save(); x.globalAlpha=badgeAlpha; x.beginPath(); x.arc(bx+bs/2,by+bs/2,bs/2,0,7); x.clip();
   try{if(badgeImg.complete&&badgeImg.naturalWidth) x.drawImage(badgeImg,bx,by,bs,bs);}catch(e){}
   x.restore(); x.save(); x.globalAlpha=badgeAlpha; x.strokeStyle='gold'; x.lineWidth=5; x.beginPath(); x.arc(bx+bs/2,by+bs/2,bs/2,0,7); x.stroke(); x.restore();
-  // Company name below badge - with gold background pill
   if(elapsed>0.8){
-    let cy=by+bs+8; let txt=data.company; x.save(); x.globalAlpha=Math.min(1,elapsed-0.8); x.font='bold 20px Arial'; let tw=x.measureText(txt).width+24; let pillW=Math.min(tw,W*0.42); x.fillStyle='rgba(0,0,0,0.85)'; x.strokeStyle='gold'; x.lineWidth=2;
-    // wrap to 2 lines if long
-    x.fillStyle='rgba(13,92,63,0.95)'; let boxW=pillW+10, boxH=44; x.beginPath(); x.roundRect(W-boxW-10,cy,boxW,boxH,10); x.fill(); x.stroke();
+    let cy=by+bs+8; let txt=data.company; x.save(); x.globalAlpha=Math.min(1,elapsed-0.8); x.font='bold 20px Arial'; let tw=x.measureText(txt).width+24; let pillW=Math.min(tw,W*0.42);
+    x.fillStyle='rgba(13,92,63,0.95)'; let boxW=pillW+10, boxH=44; x.beginPath(); x.roundRect(W-boxW-10,cy,boxW,boxH,10); x.fill(); x.strokeStyle='gold'; x.lineWidth=2; x.stroke();
     x.fillStyle='white'; x.font='bold 17px Arial'; x.textAlign='center';
     let words=txt.split(' '); let line1=words.slice(0,3).join(' '); let line2=words.slice(3).join(' ');
     x.fillText(line1,W-boxW/2-5,cy+18); x.fillText(line2,W-boxW/2-5,cy+36); x.restore();
   }
-  // Lower thirds - 7 sec cycle: 0-3.5s LEFT, 3.5-7s RIGHT
   let cycle=elapsed%7;
   if(cycle<3.5){
     let p=cycle<0.4? cycle/0.4 : cycle>3.1? 1-(cycle-3.1)/0.4 : 1;
@@ -148,8 +142,12 @@ async function renderOne(m){
   let W=m=='tiktok'?1080:1920,H=m=='tiktok'?1920:1080;
   let c=document.createElement('canvas');c.width=W;c.height=H;let x=c.getContext('2d');
   let stream=c.captureStream(30);
-  let mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
-  let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:{videoBitsPerSecond:6000000});
+  let audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  await audioCtx.resume();
+  let dest=audioCtx.createMediaStreamDestination();
+  stream.addTrack(dest.stream.getAudioTracks()[0]);
+  let mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:6000000});
   let ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};rec.start(250);
   let wait=ms=>new Promise(r=>setTimeout(r,ms));
   let startTime=Date.now();
@@ -158,14 +156,15 @@ async function renderOne(m){
     for(let i=0;i<120;i++){x.fillStyle='#0D5C3F';x.fillRect(0,0,W,H);x.fillStyle='white';x.font='bold 70px Arial';x.textAlign='center';x.fillText('❤️ LIKE',W/2,H/2-100);x.fillStyle='#E62117';x.fillRect(W/2-200,H/2-40,400,90);x.fillStyle='white';x.fillText('SUBSCRIBE',W/2,H/2+28);x.font='bold 32px Arial';x.fillText('Like • Follow • Share',W/2,H/2+120);x.fillText(label,W/2,H/2+170);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
   };
   try{
-    setProg(10,'Making Intro - Like & Subscribe...');
+    setProg(10,'Making Intro...');
     await drawSocial('Al Ummah Islamic Daawa');
     let totalSteps=videos.length+pics.length+2; let step=0;
     for(let f of videos){
       step++; setProg(10+Math.round(step/totalSteps*70),'Adding video '+(step)+'...');
-      let url=URL.createObjectURL(f);let v=document.createElement('video');v.src=url;v.muted=true;v.playsInline=true;
+      let url=URL.createObjectURL(f);let v=document.createElement('video');v.src=url;v.muted=false;v.volume=1;v.playsInline=true;
+      try{let src=audioCtx.createMediaElementSource(v);src.connect(dest);}catch(e){}
       try{await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;setTimeout(res,3000)});await v.play().catch(()=>{});}catch(e){}
-      let dur=Math.min(v.duration&&isFinite(v.duration)?v.duration*1000:8000,12000);
+      let dur=Math.min(v.duration&&isFinite(v.duration)?v.duration*1000:8000,15000);
       let st=Date.now();
       while(Date.now()-st<dur&&!v.ended){x.fillStyle='black';x.fillRect(0,0,W,H);if(v.videoWidth){let r=Math.max(W/v.videoWidth,H/v.videoHeight);x.drawImage(v,(W-v.videoWidth*r)/2,(H-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r);}drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
       try{v.pause()}catch(e){} URL.revokeObjectURL(url);
@@ -173,14 +172,18 @@ async function renderOne(m){
     for(let f of pics){
       step++; setProg(10+Math.round(step/totalSteps*70),'Adding picture '+(step)+'...');
       let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>{img.onload=r;setTimeout(r,2000)});
+      let picAudio=null;
+      if(audios.length){picAudio=document.createElement('audio');picAudio.src=URL.createObjectURL(audios[0]);picAudio.volume=0.7;try{let s2=audioCtx.createMediaElementSource(picAudio);s2.connect(dest);}catch(e){}picAudio.play().catch(()=>{});}
       for(let i=0;i<120;i++){let z=1+i*0.0015;let r=Math.max(W*z/img.width,H*z/img.height);x.fillStyle='black';x.fillRect(0,0,W,H);if(img.naturalWidth)x.drawImage(img,(W-img.width*r)/2,(H-img.height*r)/2,img.width*r,img.height*r);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
+      if(picAudio){try{picAudio.pause()}catch(e){}}
     }
     setProg(88,'Making Outro...');
     await drawSocial('Thank You - JazakAllahu Khairan');
     await drawSocial('Al Ummah Islamic Daawa');
-    setProg(95,'Finishing video...');
+    setProg(95,'Finishing...');
     await wait(400);
   }catch(err){console.log('render error',err)}
+  try{audioCtx.close()}catch(e){}
   return new Promise(res=>{try{rec.onstop=()=>{let type=rec.mimeType||'video/webm';res(new Blob(ch,{type}))};rec.stop();setTimeout(()=>{if(ch.length)res(new Blob(ch,{type:'video/webm'}))},1500)}catch(e){res(new Blob(ch,{type:'video/webm'}))}});
 }
 async function startJob(){
@@ -189,7 +192,7 @@ async function startJob(){
   document.getElementById('progressModal').style.display='flex';
   document.getElementById('progTitle').innerText='Making Your Video...';
   try{
-    setProg(5,'Starting TikTok version...');
+    setProg(5,'Starting TikTok...');
     finalBlobs['tiktok']=await renderOne('tiktok');
     setProg(55,'TikTok Done - Making YouTube...');
     finalBlobs['youtube']=await renderOne('youtube');
@@ -202,7 +205,7 @@ async function startJob(){
     alert('✅ SUCCESS! Your 2 videos are ready. Tap ⬇ TikTok to download.');
   }catch(e){
     document.getElementById('progressModal').style.display='none';
-    alert('Error, but trying again... Please tap START JOB again. If still fails, use shorter video (under 30 sec). Error: '+e.message);
+    alert('Error, try again with shorter video (under 30 sec). Error: '+e.message);
   }
 }
 function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first');return}let a=document.createElement('a');a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.webm`;document.body.appendChild(a);a.click();a.remove();document.getElementById('status').innerText='⬇ Downloading '+m+'...'}
