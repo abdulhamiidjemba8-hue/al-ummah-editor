@@ -28,6 +28,11 @@ jobs:
           cat > settings.gradle <<'EOF'
           include ':app'
           EOF
+          cat > gradle.properties <<'EOF'
+          android.useAndroidX=true
+          android.enableJetifier=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
           cat > build.gradle <<'EOF'
           buildscript {
               repositories { google(); mavenCentral() }
