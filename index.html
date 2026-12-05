@@ -147,7 +147,9 @@ async function renderOne(m){
   await audioCtx.resume();
   let dest=audioCtx.createMediaStreamDestination();
   stream.addTrack(dest.stream.getAudioTracks()[0]);
-  let mime=['video/mp4;codecs=h264,aac','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  let isAndroid=/Android/i.test(navigator.userAgent);
+  let mimeList = isAndroid ? ['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm'] : ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  let mime=mimeList.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
   document.getElementById('fmtLabel').innerText=mime.includes('mp4')?'MP4 ✅':'WEBM';
   let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:5000000});
   let ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};rec.start(250);
