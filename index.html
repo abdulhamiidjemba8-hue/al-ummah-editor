@@ -1,54 +1,215 @@
-name: Build Al Ummah APK
-
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - uses: actions/setup-java@v4
-        with: { java-version: '17', distribution: 'temurin' }
-
-      - run: npm init -y && npm install @capacitor/core@5.7.0 @capacitor/cli@5.7.0 @capacitor/android@5.7.0
-
-      - name: Prepare www folder
-        run: |
-          mkdir -p www
-          cp index.html www/ || true
-          cp manifest.json www/ || true
-          cp icon-192.png www/ || true
-          cp icon-512.png www/ || true
-          cp logo.png www/ || true
-          cp sw.js www/ || true
-          cp *.css www/ || true
-          cp *.js www/ || true
-          ls -l www/
-
-      - name: Create Capacitor Config
-        run: |
-          printf '{"appId":"com.alummah.editor","appName":"Al Ummah Editor","webDir":"www","server":{"androidScheme":"https"}}' > capacitor.config.json
-
-      - run: npx cap add android
-      - run: npx cap sync android
-
-      - name: Fix Duplicate Kotlin Classes
-        run: |
-          cat >> android/app/build.gradle <<'EOF'
-
-          configurations.all {
-              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
-              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
-          }
-          EOF
-          cat android/app/build.gradle
-
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-
-      - uses: actions/upload-artifact@v4
-        with: { name: Al-Ummah-Editor-APK, path: android/app/build/outputs/apk/debug/app-debug.apk }
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Al Ummah Editor</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><meta name="theme-color" content="#0D5C3F">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial;background:#06130c;color:#fff;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+header{background:#0D5C3F;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;font-size:12px}
+#preview{position:relative;background:#000;height:36dvh;overflow:hidden;flex-shrink:0}
+#preview canvas{width:100%;height:100%;object-fit:cover;display:block}
+#badge{position:absolute;top:8px;right:8px;width:48px;height:48px;border-radius:50%;border:3px solid gold;object-fit:cover;background:#fff;z-index:5}
+#badgeName{position:absolute;top:60px;right:2px;background:linear-gradient(90deg,#0D5C3F,#000);border:1px solid gold;font-size:8px;padding:3px 5px;border-radius:8px;max-width:115px;text-align:center;z-index:5}
+#lower{position:absolute;left:0;bottom:8px;width:100%;height:72px;overflow:hidden;pointer-events:none;z-index:5}
+#lowerLeft,#lowerRight{position:absolute;left:0;bottom:0;white-space:nowrap;padding:7px 12px;border-radius:0 12px 12px 0;font-size:12px;line-height:1.4;opacity:0}
+#lowerLeft{background:linear-gradient(90deg,#0D5C3F,#000);border-left:6px solid gold;animation:leftAnim 8s infinite}
+#lowerRight{background:linear-gradient(90deg,#000,#8B6914);border-right:6px solid #FFC107;right:0;left:auto;border-radius:12px 0 0 12px;border-left:0;animation:rightAnim 8s infinite}
+@keyframes leftAnim{0%{transform:translateX(-110%);opacity:0}5%{transform:translateX(0);opacity:1}38%{transform:translateX(0);opacity:1}48%{transform:translateX(-110%);opacity:0}100%{opacity:0}}
+@keyframes rightAnim{0%,50%{transform:translateX(110%);opacity:0}55%{transform:translateX(0);opacity:1}88%{transform:translateX(0);opacity:1}98%{transform:translateX(110%);opacity:0}100%{opacity:0}}
+#controls{display:flex;gap:3px;padding:3px;background:#0a1f14;flex-wrap:nowrap}
+.btn{flex:1;min-width:52px;border:0;border-radius:8px;padding:5px 2px;font-weight:700;font-size:9px;line-height:1.2;cursor:pointer;color:#fff;background:#0D5C3F}
+.btn.y{background:#FFC107;color:#000}.btn.g{background:#00C853}.btn.r{background:#E62117}
+#tracks{flex:1;min-height:200px;overflow-y:auto;padding:5px;display:flex;flex-direction:column;gap:6px;background:#071a10}
+.track{background:#12261b;border-radius:10px;padding:8px;display:none}.track.show{display:block}
+.clips{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.clip{min-width:68px;height:56px;background:#0D5C3F;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:9px;text-align:center;border:2px solid transparent;cursor:pointer;padding:2px}
+.clip.active{border-color:yellow}
+.plus{min-width:44px;height:56px;border:2px dashed #4dff88;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#4dff88;cursor:pointer}
+#clipMenu{display:none;gap:4px;padding:4px;background:#1a2e22}#clipMenu button{flex:1;padding:6px;border:0;border-radius:8px;font-weight:700;font-size:11px}
+#footer{padding:4px;background:#0D5C3F;display:flex;gap:4px}#footer button{flex:1;padding:7px 2px;border:0;border-radius:8px;font-weight:800;font-size:10px;line-height:1.2}
+#modal,#addModal,#progressModal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+#modalBox{background:#fff;color:#000;width:100%;max-width:360px;border-radius:14px;padding:14px}#modalBox input{width:100%;padding:10px;margin:5px 0;border:1px solid #ccc;border-radius:8px}#modalBox button{width:100%;padding:11px;border:0;border-radius:8px;background:#0D5C3F;color:#fff;font-weight:800;margin-top:6px}
+.addBtn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;font-size:15px;margin:5px 0;cursor:pointer;color:#fff}
+#status{text-align:center;font-size:10px;padding:3px;color:#ffe082;background:#111}
+#finalVideo{width:100%;height:100%;display:none;object-fit:contain}
+#playOverlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none}
+#playOverlay span{font-size:50px;background:rgba(0,0,0,.5);border-radius:50%;width:80px;height:80px;display:flex;align-items:center;justify-content:center}
+#barWrap{width:100%;height:14px;background:#ddd;border-radius:10px;overflow:hidden;margin:10px 0}#bar{height:100%;width:0%;background:#0D5C3F;transition:width .3s}
+</style></head><body>
+<header><div><b>🕌 Al Ummah Islamic Daawa</b><br><span id="headSub">Sheikh Abdallah Uzairu</span></div><div style="text-align:right"><span id="modeLabel">TIKTOK 9:16</span><br><span id="fmtLabel">MP4</span></div></header>
+<div id="preview"><canvas id="cv"></canvas><video id="finalVideo" controls playsinline></video><div id="playOverlay"><span id="playIcon">▶️</span></div><img id="badge" src="logo.png"><div id="badgeName">Al Ummah Islamic<br>Daawa Association</div><div id="lower"><div id="lowerLeft"></div><div id="lowerRight"></div></div></div>
+<div id="status">Tap ADD > Add Video > Tap PLAY</div>
+<div id="controls">
+<button class="btn" onclick="openAdd()">➕ ADD</button>
+<button class="btn g" id="playBtn" onclick="togglePreview()">▶ PLAY</button>
+<button class="btn y" onclick="openEdit()">✏️ EDIT</button>
+<button class="btn" onclick="document.getElementById('badgeInput').click()">🖼️ BADGE</button>
+<button class="btn" onclick="toggleMode()">🔄 MODE</button>
+<input type="file" id="badgeInput" accept="image/*" hidden>
+</div>
+<div id="clipMenu"><button onclick="moveClip(-1)" style="background:#FFC107">◀ Left</button><button onclick="splitClip()" style="background:#2196F3;color:#fff">✂️ Split</button><button onclick="moveClip(1)" style="background:#FFC107">Right ▶</button><button onclick="deleteClip()" style="background:#E62117;color:#fff">🗑 Delete</button></div>
+<div id="tracks">
+<div class="track" id="trackVideo"><h4>🎬 VIDEO</h4><div class="clips" id="vClips"></div></div>
+<div class="track" id="trackPic"><h4>🖼️ PICTURE - 4s each</h4><div class="clips" id="pClips"></div></div>
+<div class="track" id="trackAudio"><h4>🎵 AUDIO</h4><div class="clips" id="aClips"></div></div>
+</div>
+<div id="footer">
+<button onclick="startJob()" style="background:#FFC107;color:#000">▶ START JOB</button>
+<button onclick="downloadFinal(mode)" style="background:#fff;color:#000">⬇ DOWNLOAD</button>
+<button onclick="shareOne()" style="background:#000;color:#fff;border:1px solid #fff">📤 SHARE</button>
+</div>
+<input type="file" id="fileVideo" accept="video/*" multiple hidden><input type="file" id="filePic" accept="image/*" multiple hidden><input type="file" id="fileAudio" accept="audio/*" multiple hidden>
+<div id="addModal"><div id="modalBox" style="text-align:center"><h3>What to add?</h3>
+<button class="addBtn" style="background:#0D5C3F" onclick="pickFile('video')">🎬 ADD VIDEO</button>
+<button class="addBtn" style="background:#FFC107;color:#000" onclick="pickFile('pic')">🖼️ ADD PICTURE</button>
+<button class="addBtn" style="background:#2196F3" onclick="pickFile('audio')">🎵 ADD AUDIO</button>
+<button class="addBtn" style="background:#999" onclick="closeAdd()">❌ CLOSE</button></div></div>
+<div id="modal"><div id="modalBox"><h3>Edit Texts</h3>
+<label>Company Name</label><input id="inCompany" value="Al Ummah Islamic Daawa Association">
+<label>Video Title / Topic</label><input id="inTitle" value="Tawheed - The Oneness of Allah">
+<label>Sheikh Name</label><input id="inName" value="Sheikh Abdallah Uzairu">
+<label>Phone / Contact</label><input id="inPhone" value="0731797444 / 0779579987">
+<label>Location</label><input id="inLoc" value="Kampala, Uganda">
+<label>File Name</label><input id="inFile" value="Al-Ummah Daawa Association">
+<button onclick="saveEdit()">✅ SAVE</button><button onclick="closeModal()" style="background:#999">Close</button></div></div>
+<div id="progressModal"><div id="modalBox" style="text-align:center"><h3 id="progTitle">Making Your Video...</h3><p id="progText">Please wait, do not close</p><div id="barWrap"><div id="bar"></div></div><p id="progPct">0%</p></div></div>
+<script>
+let videos=[],pics=[],audios=[],sel=null,selType='',mode='tiktok',finalBlobs={},finalUrls={},cv=document.getElementById('cv'),ctx=cv.getContext('2d'),isPlaying=false,previewVideo=null,previewRAF=null,badgeImg=new Image();badgeImg.src='logo.png';
+let data={company:'Al Ummah Islamic Daawa Association',title:'Tawheed - The Oneness of Allah',name:'Sheikh Abdallah Uzairu',phone:'0731797444 / 0779579987',loc:'Kampala, Uganda',file:'Al-Ummah Daawa Association'};
+function getExt(m){let t=(finalBlobs[m]&&finalBlobs[m].type)||'';return t.includes('mp4')?'mp4':'webm'}
+function updateLower(){document.getElementById('lowerLeft').innerHTML=`<b style="color:#fff;font-size:13px">${data.company}</b><br><b style="color:cyan">📌 ${data.title}</b><br><span style="color:#ccc;font-size:11px">${data.loc}</span>`;document.getElementById('lowerRight').innerHTML=`<b style="color:yellow;font-size:14px">🤲 ${data.name}</b><br><b style="color:#4dff88">📞 ${data.phone}</b><br><span style="color:#fff;font-size:11px">${data.company}</span>`;document.getElementById('badgeName').innerHTML=data.company.replace('Al Ummah Islamic','Al Ummah Islamic<br>');document.getElementById('headSub').innerText=data.name;}updateLower();
+function openAdd(){document.getElementById('addModal').style.display='flex'}
+function closeAdd(){document.getElementById('addModal').style.display='none'}
+function pickFile(t){closeAdd();document.getElementById(t=='video'?'fileVideo':t=='pic'?'filePic':'fileAudio').click()}
+function openEdit(){document.getElementById('modal').style.display='flex'}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function saveEdit(){data={company:document.getElementById('inCompany').value,title:document.getElementById('inTitle').value,name:document.getElementById('inName').value,phone:document.getElementById('inPhone').value,loc:document.getElementById('inLoc').value,file:document.getElementById('inFile').value};updateLower();closeModal();alert('Saved!')}
+function toggleMode(){mode=mode=='tiktok'?'youtube':'tiktok';document.getElementById('modeLabel').innerText=mode=='tiktok'?'TIKTOK 9:16':'YOUTUBE 16:9';document.getElementById('status').innerText='Mode: '+mode.toUpperCase()+' - Tap START JOB for this one';let fv=document.getElementById('finalVideo');if(finalUrls[mode]){fv.src=finalUrls[mode];fv.style.display='block';document.getElementById('cv').style.display='none';}else{fv.style.display='none';document.getElementById('cv').style.display='block';}}
+document.getElementById('badgeInput').onchange=e=>{let f=e.target.files[0];if(f){let u=URL.createObjectURL(f);document.getElementById('badge').src=u;badgeImg=new Image();badgeImg.src=u;}};
+document.getElementById('fileVideo').onchange=e=>{videos.push(...e.target.files);render();document.getElementById('status').innerText='✅ Video added - Tap PLAY'};
+document.getElementById('filePic').onchange=e=>{pics.push(...e.target.files);render();document.getElementById('status').innerText='✅ Picture added - Tap PLAY'};
+document.getElementById('fileAudio').onchange=e=>{audios.push(...e.target.files);render()};
+function render(){document.getElementById('trackVideo').classList.toggle('show',videos.length>0);document.getElementById('trackPic').classList.toggle('show',pics.length>0);document.getElementById('trackAudio').classList.toggle('show',audios.length>0);
+document.getElementById('vClips').innerHTML=videos.map((f,i)=>`<div class="clip ${selType=='v'&&sel==i?'active':''}" onclick="selectClip('v',${i})">🎬 ${f.name.slice(0,12)}</div>`).join('')+`<div class="plus" onclick="pickFile('video')">+</div>`;
+document.getElementById('pClips').innerHTML=pics.map((f,i)=>`<div class="clip ${selType=='p'&&sel==i?'active':''}" onclick="selectClip('p',${i})">🖼️ ${f.name.slice(0,12)}</div>`).join('')+`<div class="plus" onclick="pickFile('pic')">+</div>`;
+document.getElementById('aClips').innerHTML=audios.map((f,i)=>`<div class="clip ${selType=='a'&&sel==i?'active':''}" onclick="selectClip('a',${i})">🎵 ${f.name.slice(0,12)}</div>`).join('')+`<div class="plus" onclick="pickFile('audio')">+</div>`;}
+function selectClip(t,i){sel=i;selType=t;document.getElementById('clipMenu').style.display='flex';render();if(t=='v')playSingleVideo(i);if(t=='p')showSinglePic(i)}
+function moveClip(d){let arr=selType=='v'?videos:selType=='p'?pics:audios;let ni=sel+d;if(ni<0||ni>=arr.length)return;[arr[sel],arr[ni]]=[arr[ni],arr[sel]];sel=ni;render()}
+function deleteClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;arr.splice(sel,1);sel=null;document.getElementById('clipMenu').style.display='none';render()}
+function splitClip(){let arr=selType=='v'?videos:selType=='p'?pics:audios;if(!arr[sel])return;arr.splice(sel+1,0,arr[sel]);alert('Split done');render()}
+function togglePreview(){if(isPlaying)stopPreview();else playPreview()}
+function stopPreview(){isPlaying=false;if(previewVideo){try{previewVideo.pause()}catch(e){}previewVideo=null}if(previewRAF)cancelAnimationFrame(previewRAF);document.getElementById('playBtn').innerHTML='▶ PLAY';document.getElementById('playIcon').innerText='▶️';document.getElementById('playOverlay').style.display='flex';}
+async function playSingleVideo(i){stopPreview();let f=videos[i];if(!f)return;isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playIcon').innerText='';document.getElementById('playOverlay').style.display='none';let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}let draw=()=>{if(!isPlaying)return;cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){stopPreview();return}previewRAF=requestAnimationFrame(draw)};draw()}
+async function showSinglePic(i){stopPreview();let f=pics[i];let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);let r=Math.max(cv.width/img.width,cv.height/img.height);ctx.drawImage(img,(cv.width-img.width*r)/2,(cv.height-img.height*r)/2,img.width*r,img.height*r)}
+async function playPreview(){if(!videos.length&&!pics.length){alert('Add video or picture first');return}document.getElementById('finalVideo').style.display='none';document.getElementById('cv').style.display='block';isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playOverlay').style.display='none';document.getElementById('status').innerText='▶ Playing - Left then Right...';
+for(let i=0;i<videos.length&&isPlaying;i++){let f=videos[i];let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}await new Promise(res=>{let draw=()=>{if(!isPlaying){res();return}cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){res();return}previewRAF=requestAnimationFrame(draw)};draw()});try{v.pause()}catch(e){}}
+for(let i=0;i<pics.length&&isPlaying;i++){let f=pics[i];let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);let st=Date.now();await new Promise(res=>{let draw=()=>{if(!isPlaying||Date.now()-st>4000){res();return}cv.width=cv.clientWidth;cv.height=cv.clientHeight;let z=1+(Date.now()-st)/4000*0.2;let r=Math.max(cv.width*z/img.width,cv.height*z/img.height);ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,(cv.width-img.width*r)/2,(cv.height-img.height*r)/2,img.width*r,img.height*r);previewRAF=requestAnimationFrame(draw)};draw()})}
+if(isPlaying){stopPreview();document.getElementById('status').innerText='✅ Preview finished - Tap START JOB'}}
+function drawAnimatedOverlay(x,W,H,elapsed){
+  try{
+  let badgeAlpha = elapsed<1? elapsed : 1;
+  let bs=96, bx=W-128, by=32;
+  x.save(); x.globalAlpha=badgeAlpha; x.beginPath(); x.arc(bx+bs/2,by+bs/2,bs/2,0,7); x.clip();
+  try{if(badgeImg.complete&&badgeImg.naturalWidth) x.drawImage(badgeImg,bx,by,bs,bs);}catch(e){}
+  x.restore(); x.save(); x.globalAlpha=badgeAlpha; x.strokeStyle='gold'; x.lineWidth=5; x.beginPath(); x.arc(bx+bs/2,by+bs/2,bs/2,0,7); x.stroke(); x.restore();
+  if(elapsed>0.8){
+    let cy=by+bs+8; x.save(); x.globalAlpha=Math.min(1,elapsed-0.8);
+    x.fillStyle='rgba(13,92,63,0.95)'; x.fillRect(W-220,cy,210,44);
+    x.strokeStyle='gold'; x.lineWidth=2; x.strokeRect(W-220,cy,210,44);
+    x.fillStyle='white'; x.font='bold 17px Arial'; x.textAlign='center';
+    x.fillText('Al Ummah Islamic',W-115,cy+18); x.fillText('Daawa Association',W-115,cy+36); x.restore();
+  }
+  let cycle=elapsed%8;
+  if(cycle<3.5){
+    let p=cycle<0.4? cycle/0.4 : cycle>3.1? 1-(cycle-3.1)/0.4 : 1;
+    let slideX=(1-p)*-600;
+    let boxW=W*0.78, boxH=130, bx2=slideX, by2=H-180;
+    x.save(); x.globalAlpha=p; x.fillStyle='#0D5C3F'; x.fillRect(bx2,by2,boxW,boxH); x.fillStyle='gold'; x.fillRect(bx2,by2,8,boxH);
+    x.fillStyle='white'; x.font='bold 30px Arial'; x.textAlign='left'; x.fillText(data.company, bx2+22, by2+36);
+    x.fillStyle='cyan'; x.font='bold 26px Arial'; x.fillText('📌 '+data.title, bx2+22, by2+72);
+    x.fillStyle='#ddd'; x.font='22px Arial'; x.fillText(data.loc, bx2+22, by2+104); x.restore();
+  } else if(cycle>=4){
+    let t=cycle-4; let p=t<0.4? t/0.4 : t>3.1? 1-(t-3.1)/0.4 : 1;
+    let slideX=(1-p)*600;
+    let boxW=W*0.82, boxH=130, bx2=W-boxW+slideX, by2=H-180;
+    x.save(); x.globalAlpha=p; x.fillStyle='#000'; x.fillRect(bx2,by2,boxW,boxH); x.fillStyle='#FFC107'; x.fillRect(bx2+boxW-8,by2,8,boxH);
+    x.fillStyle='yellow'; x.font='bold 30px Arial'; x.textAlign='left'; x.fillText('🤲 '+data.name, bx2+22, by2+36);
+    x.fillStyle='#4dff88'; x.font='bold 28px Arial'; x.fillText('📞 '+data.phone, bx2+22, by2+72);
+    x.fillStyle='white'; x.font='22px Arial'; x.fillText(data.company, bx2+22, by2+104); x.restore();
+  }
+  }catch(e){console.log('overlay err',e)}
+}
+function setProg(p,t){document.getElementById('bar').style.width=p+'%';document.getElementById('progPct').innerText=p+'%';if(t)document.getElementById('progText').innerText=t}
+async function renderOne(m){
+  let W=m=='tiktok'?1080:1920,H=m=='tiktok'?1920:1080;
+  let c=document.createElement('canvas');c.width=W;c.height=H;let x=c.getContext('2d');
+  let stream=c.captureStream(30);
+  let audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  await audioCtx.resume();
+  let dest=audioCtx.createMediaStreamDestination();
+  stream.addTrack(dest.stream.getAudioTracks()[0]);
+  let mime=['video/mp4;codecs=h264,aac','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  document.getElementById('fmtLabel').innerText=mime.includes('mp4')?'MP4 ✅':'WEBM';
+  let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:5000000});
+  let ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};rec.start(250);
+  let wait=ms=>new Promise(r=>setTimeout(r,ms));
+  let startTime=Date.now();
+  let elapsed=()=> (Date.now()-startTime)/1000;
+  let drawSocial=async(label,isOutro)=>{
+    let main = m=='tiktok' ? 'FOLLOW • LIKE • SHARE' : 'SUBSCRIBE';
+    let sub = m=='tiktok' ? 'Follow Al Ummah on TikTok' : 'Subscribe on YouTube';
+    for(let i=0;i<100;i++){x.fillStyle='#0D5C3F';x.fillRect(0,0,W,H);x.fillStyle='white';x.font='bold 70px Arial';x.textAlign='center';x.fillText(isOutro?'JazakAllahu Khairan':'❤️ LIKE',W/2,H/2-100);x.fillStyle='#E62117';x.fillRect(W/2-220,H/2-40,440,90);x.fillStyle='white';x.fillText(main,W/2,H/2+28);x.font='bold 32px Arial';x.fillText(sub,W/2,H/2+120);x.fillText(label,W/2,H/2+170);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
+  };
+  try{
+    setProg(10,'Making Intro - '+m.toUpperCase()+'...');
+    await drawSocial('Al Ummah Islamic Daawa',false);
+    let totalSteps=videos.length+pics.length+2; let step=0;
+    for(let f of videos){
+      step++; setProg(10+Math.round(step/totalSteps*70),'Adding video '+(step)+'...');
+      let url=URL.createObjectURL(f);let v=document.createElement('video');v.src=url;v.muted=true;v.volume=0;v.playsInline=true;v.style.display='none';document.body.appendChild(v);
+      try{await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;setTimeout(res,3000)});await v.play();}catch(e){}
+      let vAudio=document.createElement('audio');vAudio.src=url;vAudio.volume=1;vAudio.style.display='none';document.body.appendChild(vAudio);
+      try{let sA=audioCtx.createMediaElementSource(vAudio);sA.connect(dest);await vAudio.play().catch(()=>{});}catch(e){}
+      let dur=Math.min(v.duration&&isFinite(v.duration)?v.duration*1000:8000,15000);
+      let st=Date.now();
+      while(Date.now()-st<dur&&!v.ended){x.fillStyle='black';x.fillRect(0,0,W,H);if(v.videoWidth){let r=Math.max(W/v.videoWidth,H/v.videoHeight);x.drawImage(v,(W-v.videoWidth*r)/2,(H-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r);}drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
+      try{v.pause();vAudio.pause();v.remove();vAudio.remove();}catch(e){} URL.revokeObjectURL(url);
+    }
+    for(let f of pics){
+      step++; setProg(10+Math.round(step/totalSteps*70),'Adding picture '+(step)+'...');
+      let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>{img.onload=r;setTimeout(r,2000)});
+      let picAudio=null;
+      if(audios.length){picAudio=document.createElement('audio');picAudio.src=URL.createObjectURL(audios[0]);picAudio.volume=0.7;try{let s2=audioCtx.createMediaElementSource(picAudio);s2.connect(dest);}catch(e){}picAudio.play().catch(()=>{});}
+      for(let i=0;i<120;i++){let z=1+i*0.0015;let r=Math.max(W*z/img.width,H*z/img.height);x.fillStyle='black';x.fillRect(0,0,W,H);if(img.naturalWidth)x.drawImage(img,(W-img.width*r)/2,(H-img.height*r)/2,img.width*r,img.height*r);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
+      if(picAudio){try{picAudio.pause()}catch(e){}}
+    }
+    setProg(88,'Making Outro - '+m.toUpperCase()+'...');
+    await drawSocial('Thank You',true);
+    setProg(95,'Finishing...');
+    await wait(300);
+  }catch(err){console.log('render error',err)}
+  try{audioCtx.close()}catch(e){}
+  return new Promise(res=>{let done=false;let finish=()=>{if(done)return;done=true;res(new Blob(ch,{type:rec.mimeType||'video/webm'}))};try{rec.onstop=finish;rec.stop();setTimeout(finish,1200)}catch(e){finish()}});
+}
+async function startJob(){
+  if(!videos.length&&!pics.length){alert('Add at least 1 video or picture first');return}
+  stopPreview();
+  document.getElementById('progressModal').style.display='flex';
+  document.getElementById('progTitle').innerText='Making '+mode.toUpperCase()+' Video...';
+  try{
+    setProg(5,'Starting '+mode.toUpperCase()+'...');
+    finalBlobs[mode]=await renderOne(mode);
+    setProg(100,'Done!');
+    finalUrls[mode]=URL.createObjectURL(finalBlobs[mode]);
+    let fv=document.getElementById('finalVideo');fv.src=finalUrls[mode];fv.load();fv.style.display='block';document.getElementById('cv').style.display='none';fv.muted=false;fv.play().catch(()=>{});document.getElementById('playOverlay').style.display='none';
+    document.getElementById('progressModal').style.display='none';
+    document.getElementById('status').innerText='✅ SUCCESS! '+mode.toUpperCase()+' Ready - '+getExt(mode).toUpperCase()+' - Tap DOWNLOAD';
+    alert('✅ SUCCESS! '+mode.toUpperCase()+' video ready as .'+getExt(mode)+'. Tap DOWNLOAD. For other version, tap MODE then START JOB again.');
+  }catch(e){
+    document.getElementById('progressModal').style.display='none';
+    alert('Error, use shorter video under 20 sec. Error: '+e.message);
+  }
+}
+function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first for '+m);return}let a=document.createElement('a');a.style.display='none';a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.${getExt(m)}`;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},500);document.getElementById('status').innerText='⬇ Downloading '+m+' .'+getExt(m)+'... Check Downloads'}
+async function shareOne(){if(!finalBlobs[mode]){alert('Press START JOB first');return}let ext=getExt(mode);let file=new File([finalBlobs[mode]],`${data.file}.${ext}`,{type:finalBlobs[mode].type});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:data.title,text:data.company})}catch(e){downloadFinal(mode)}}else{downloadFinal(mode)}}
+render();
+</script></body></html>
