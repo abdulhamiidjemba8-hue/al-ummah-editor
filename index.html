@@ -212,4 +212,4 @@ async function startJob(){
 function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first for '+m);return}let a=document.createElement('a');a.style.display='none';a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.${getExt(m)}`;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},500);document.getElementById('status').innerText='⬇ Downloading '+m+' .'+getExt(m)+'... Check Downloads'}
 async function shareOne(){if(!finalBlobs[mode]){alert('Press START JOB first');return}let ext=getExt(mode);let file=new File([finalBlobs[mode]],`${data.file}.${ext}`,{type:finalBlobs[mode].type});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:data.title,text:data.company})}catch(e){downloadFinal(mode)}}else{downloadFinal(mode)}}
 render();
-</script></body></html>
+</script><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js')}</script></body></html>
