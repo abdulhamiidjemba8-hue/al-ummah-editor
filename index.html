@@ -148,7 +148,7 @@ async function renderOne(m){
   await audioCtx.resume();
   let dest=audioCtx.createMediaStreamDestination();
   stream.addTrack(dest.stream.getAudioTracks()[0]);
-  let mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+ let mime=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
   let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:5000000});
   let ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};rec.start(250);
   let wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -211,7 +211,8 @@ async function startJob(){
   }
 }
 /* FIX 4: Download stays in app - no browser open */
-function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first for '+m);return}let a=document.createElement('a');a.style.display='none';a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.webm`;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},500);document.getElementById('status').innerText='⬇ Downloading '+m+'... Check Downloads folder'}
+function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first for '+m);return}let a=document.createElement('a');a.style.display='none';a.href=finalUrls[m];let ext = (finalBlobs[m].type||'').includes('mp4') ? 'mp4' : 'webm';
+a.download=`${data.file} - ${data.title} - ${m}.${ext}`;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},500);document.getElementById('status').innerText='⬇ Downloading '+m+'... Check Downloads folder'}
 async function shareOne(){if(!finalBlobs[mode]){alert('Press START JOB first');return}let file=new File([finalBlobs[mode]],`${data.file}.webm`,{type:'video/webm'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:data.title,text:data.company})}catch(e){downloadFinal(mode)}}else{downloadFinal(mode)}}
 render();
 </script></body></html>
