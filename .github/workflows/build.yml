@@ -23,11 +23,8 @@ jobs:
           mkdir -p app/src/main/res/mipmap-anydpi-v26
           mkdir -p app/src/main/res/drawable
           mkdir -p app/src/main/res/values
-
-          # If you uploaded profile.jpg, copy it to assets so app can show your face
           if [ -f profile.jpg ]; then cp profile.jpg app/src/main/assets/profile.jpg; fi
           if [ -f profile.png ]; then cp profile.png app/src/main/assets/profile.jpg; fi
-
           cat > settings.gradle <<'EOF'
           include ':app'
           EOF
@@ -55,8 +52,6 @@ jobs:
           }
           dependencies { implementation 'androidx.appcompat:appcompat:1.6.1' }
           EOF
-
-          # --- GREEN MOSQUE ICON ---
           cat > app/src/main/res/values/colors.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -79,7 +74,6 @@ jobs:
               <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           EOF
-
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -104,7 +98,6 @@ jobs:
               </application>
           </manifest>
           EOF
-
           cat > app/src/main/java/com/alummah/editor/MainActivity.java <<'EOF'
           package com.alummah.editor;
           import android.app.Activity;
@@ -165,8 +158,6 @@ jobs:
             }
           }
           EOF
-
-          # index.html - WITH YOUR PROFILE ON TOP
           cat > app/src/main/assets/index.html <<'HTML_EOF'
           <!DOCTYPE html>
           <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -301,10 +292,15 @@ jobs:
           </script>
           </body></html>
           HTML_EOF
+      - name: Setup Gradle
+        uses: gradle/gradle-build-action@v2
+        with:
+          gradle-version: 8.1.4
       - name: Build APK
         run: |
-          chmod +x gradlew || true
-          ./gradlew assembleDebug --stacktrace || ./gradlew assembleDebug
+          gradle wrapper --gradle-version 8.1.4
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
