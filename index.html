@@ -33,10 +33,21 @@ jobs:
       - name: Create Capacitor Config
         run: |
           printf '{"appId":"com.alummah.editor","appName":"Al Ummah Editor","webDir":"www","server":{"androidScheme":"https"}}' > capacitor.config.json
-          cat capacitor.config.json
 
       - run: npx cap add android
       - run: npx cap sync android
+
+      - name: Fix Duplicate Kotlin Classes
+        run: |
+          cat >> android/app/build.gradle <<'EOF'
+
+          configurations.all {
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+              exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+          }
+          EOF
+          cat android/app/build.gradle
+
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
