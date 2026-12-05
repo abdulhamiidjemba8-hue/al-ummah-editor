@@ -31,7 +31,7 @@ jobs:
           cat > build.gradle <<'EOF'
           buildscript {
               repositories { google(); mavenCentral() }
-              dependencies { classpath 'com.android.application:8.1.4' }
+              dependencies { classpath 'com.android.tools.build:gradle:8.1.4' }
           }
           allprojects { repositories { google(); mavenCentral() } }
           EOF
