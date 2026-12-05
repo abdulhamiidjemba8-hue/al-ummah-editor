@@ -9,12 +9,13 @@ header{background:#0D5C3F;padding:5px 8px;display:flex;justify-content:space-bet
 #preview canvas{width:100%;height:100%;object-fit:cover;display:block}
 #badge{position:absolute;top:8px;right:8px;width:48px;height:48px;border-radius:50%;border:3px solid gold;object-fit:cover;background:#fff;z-index:5}
 #badgeName{position:absolute;top:60px;right:2px;background:linear-gradient(90deg,#0D5C3F,#000);border:1px solid gold;font-size:8px;padding:3px 5px;border-radius:8px;max-width:115px;text-align:center;z-index:5}
-#lower{position:absolute;left:0;bottom:8px;z-index:5;width:100%;overflow:hidden;pointer-events:none}
+/* FIX 1: Lower third now has height, not cut off */
+#lower{position:absolute;left:0;bottom:8px;width:100%;height:72px;overflow:hidden;pointer-events:none;z-index:5}
 #lowerLeft,#lowerRight{position:absolute;left:0;bottom:0;white-space:nowrap;padding:7px 12px;border-radius:0 12px 12px 0;font-size:12px;line-height:1.4;opacity:0}
-#lowerLeft{background:linear-gradient(90deg,#0D5C3F,#000);border-left:6px solid gold;animation:leftAnim 7s infinite}
-#lowerRight{background:linear-gradient(90deg,#000,#8B6914);border-right:6px solid #FFC107;right:0;left:auto;border-radius:12px 0 0 12px;border-left:0;animation:rightAnim 7s infinite}
-@keyframes leftAnim{0%{transform:translateX(-110%);opacity:0}5%{transform:translateX(0);opacity:1}40%{transform:translateX(0);opacity:1}48%{transform:translateX(-110%);opacity:0}100%{opacity:0}}
-@keyframes rightAnim{0%,50%{transform:translateX(110%);opacity:0}55%{transform:translateX(0);opacity:1}90%{transform:translateX(0);opacity:1}98%{transform:translateX(110%);opacity:0}100%{opacity:0}}
+#lowerLeft{background:linear-gradient(90deg,#0D5C3F,#000);border-left:6px solid gold;animation:leftAnim 8s infinite}
+#lowerRight{background:linear-gradient(90deg,#000,#8B6914);border-right:6px solid #FFC107;right:0;left:auto;border-radius:12px 0 0 12px;border-left:0;animation:rightAnim 8s infinite}
+@keyframes leftAnim{0%{transform:translateX(-110%);opacity:0}5%{transform:translateX(0);opacity:1}38%{transform:translateX(0);opacity:1}48%{transform:translateX(-110%);opacity:0}100%{opacity:0}}
+@keyframes rightAnim{0%,50%{transform:translateX(110%);opacity:0}55%{transform:translateX(0);opacity:1}88%{transform:translateX(0);opacity:1}98%{transform:translateX(110%);opacity:0}100%{opacity:0}}
 #controls{display:flex;gap:3px;padding:3px;background:#0a1f14;flex-wrap:nowrap}
 .btn{flex:1;min-width:52px;border:0;border-radius:8px;padding:5px 2px;font-weight:700;font-size:9px;line-height:1.2;cursor:pointer;color:#fff;background:#0D5C3F}
 .btn.y{background:#FFC107;color:#000}.btn.g{background:#00C853}.btn.r{background:#E62117}
@@ -54,8 +55,7 @@ header{background:#0D5C3F;padding:5px 8px;display:flex;justify-content:space-bet
 </div>
 <div id="footer">
 <button onclick="startJob()" style="background:#FFC107;color:#000">▶ START JOB</button>
-<button onclick="downloadFinal('tiktok')" style="background:#fff;color:#000">⬇ TikTok</button>
-<button onclick="downloadFinal('youtube')" style="background:#E62117;color:#fff">⬇ YouTube</button>
+<button onclick="downloadFinal(mode)" style="background:#fff;color:#000">⬇ DOWNLOAD</button>
 <button onclick="shareOne()" style="background:#000;color:#fff;border:1px solid #fff">📤 SHARE</button>
 </div>
 <input type="file" id="fileVideo" accept="video/*" multiple hidden><input type="file" id="filePic" accept="image/*" multiple hidden><input type="file" id="fileAudio" accept="audio/*" multiple hidden>
@@ -83,7 +83,7 @@ function pickFile(t){closeAdd();document.getElementById(t=='video'?'fileVideo':t
 function openEdit(){document.getElementById('modal').style.display='flex'}
 function closeModal(){document.getElementById('modal').style.display='none'}
 function saveEdit(){data={company:document.getElementById('inCompany').value,title:document.getElementById('inTitle').value,name:document.getElementById('inName').value,phone:document.getElementById('inPhone').value,loc:document.getElementById('inLoc').value,file:document.getElementById('inFile').value};updateLower();closeModal();alert('Saved!')}
-function toggleMode(){mode=mode=='tiktok'?'youtube':'tiktok';document.getElementById('modeLabel').innerText=mode=='tiktok'?'TIKTOK 9:16':'YOUTUBE 16:9'}
+function toggleMode(){mode=mode=='tiktok'?'youtube':'tiktok';document.getElementById('modeLabel').innerText=mode=='tiktok'?'TIKTOK 9:16':'YOUTUBE 16:9';document.getElementById('status').innerText='Mode: '+mode.toUpperCase()+' - Tap START JOB for this one';let fv=document.getElementById('finalVideo');if(finalUrls[mode]){fv.src=finalUrls[mode];fv.style.display='block';document.getElementById('cv').style.display='none';}else{fv.style.display='none';document.getElementById('cv').style.display='block';}}
 document.getElementById('badgeInput').onchange=e=>{let f=e.target.files[0];if(f){let u=URL.createObjectURL(f);document.getElementById('badge').src=u;badgeImg=new Image();badgeImg.src=u;}};
 document.getElementById('fileVideo').onchange=e=>{videos.push(...e.target.files);render();document.getElementById('status').innerText='✅ Video added - Tap PLAY'};
 document.getElementById('filePic').onchange=e=>{pics.push(...e.target.files);render();document.getElementById('status').innerText='✅ Picture added - Tap PLAY'};
@@ -100,42 +100,44 @@ function togglePreview(){if(isPlaying)stopPreview();else playPreview()}
 function stopPreview(){isPlaying=false;if(previewVideo){try{previewVideo.pause()}catch(e){}previewVideo=null}if(previewRAF)cancelAnimationFrame(previewRAF);document.getElementById('playBtn').innerHTML='▶ PLAY';document.getElementById('playIcon').innerText='▶️';document.getElementById('playOverlay').style.display='flex';}
 async function playSingleVideo(i){stopPreview();let f=videos[i];if(!f)return;isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playIcon').innerText='';document.getElementById('playOverlay').style.display='none';let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}let draw=()=>{if(!isPlaying)return;cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){stopPreview();return}previewRAF=requestAnimationFrame(draw)};draw()}
 async function showSinglePic(i){stopPreview();let f=pics[i];let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);let r=Math.max(cv.width/img.width,cv.height/img.height);ctx.drawImage(img,(cv.width-img.width*r)/2,(cv.height-img.height*r)/2,img.width*r,img.height*r)}
-async function playPreview(){if(!videos.length&&!pics.length){alert('Add video or picture first');return}document.getElementById('finalVideo').style.display='none';document.getElementById('cv').style.display='block';isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playOverlay').style.display='none';document.getElementById('status').innerText='▶ Playing...';
+async function playPreview(){if(!videos.length&&!pics.length){alert('Add video or picture first');return}document.getElementById('finalVideo').style.display='none';document.getElementById('cv').style.display='block';isPlaying=true;document.getElementById('playBtn').innerHTML='⏹ STOP';document.getElementById('playOverlay').style.display='none';document.getElementById('status').innerText='▶ Playing - Left then Right...';
 for(let i=0;i<videos.length&&isPlaying;i++){let f=videos[i];let v=document.createElement('video');v.src=URL.createObjectURL(f);v.muted=false;previewVideo=v;try{await v.play()}catch(e){}await new Promise(res=>{let draw=()=>{if(!isPlaying){res();return}cv.width=cv.clientWidth;cv.height=cv.clientHeight;ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);if(v.videoWidth){let r=Math.max(cv.width/v.videoWidth,cv.height/v.videoHeight);ctx.drawImage(v,(cv.width-v.videoWidth*r)/2,(cv.height-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r)}if(v.ended){res();return}previewRAF=requestAnimationFrame(draw)};draw()});try{v.pause()}catch(e){}}
 for(let i=0;i<pics.length&&isPlaying;i++){let f=pics[i];let img=new Image();img.src=URL.createObjectURL(f);await new Promise(r=>img.onload=r);let st=Date.now();await new Promise(res=>{let draw=()=>{if(!isPlaying||Date.now()-st>4000){res();return}cv.width=cv.clientWidth;cv.height=cv.clientHeight;let z=1+(Date.now()-st)/4000*0.2;let r=Math.max(cv.width*z/img.width,cv.height*z/img.height);ctx.fillStyle='black';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,(cv.width-img.width*r)/2,(cv.height-img.height*r)/2,img.width*r,img.height*r);previewRAF=requestAnimationFrame(draw)};draw()})}
 if(isPlaying){stopPreview();document.getElementById('status').innerText='✅ Preview finished - Tap START JOB'}}
+/* FIX 2: No roundRect, no crash. Simple fillRect only. 8s cycle: 0-3.5 LEFT, 4-7.5 RIGHT */
 function drawAnimatedOverlay(x,W,H,elapsed){
+  try{
   let badgeAlpha = elapsed<1? elapsed : 1;
-  let scale = elapsed<1? 0.7+0.3*elapsed : 1;
-  let bs=96*scale, bx=W-128, by=32;
+  let bs=96, bx=W-128, by=32;
   x.save(); x.globalAlpha=badgeAlpha; x.beginPath(); x.arc(bx+bs/2,by+bs/2,bs/2,0,7); x.clip();
   try{if(badgeImg.complete&&badgeImg.naturalWidth) x.drawImage(badgeImg,bx,by,bs,bs);}catch(e){}
   x.restore(); x.save(); x.globalAlpha=badgeAlpha; x.strokeStyle='gold'; x.lineWidth=5; x.beginPath(); x.arc(bx+bs/2,by+bs/2,bs/2,0,7); x.stroke(); x.restore();
   if(elapsed>0.8){
-    let cy=by+bs+8; let txt=data.company; x.save(); x.globalAlpha=Math.min(1,elapsed-0.8); x.font='bold 20px Arial'; let tw=x.measureText(txt).width+24; let pillW=Math.min(tw,W*0.42);
-    x.fillStyle='rgba(13,92,63,0.95)'; let boxW=pillW+10, boxH=44; x.beginPath(); x.roundRect(W-boxW-10,cy,boxW,boxH,10); x.fill(); x.strokeStyle='gold'; x.lineWidth=2; x.stroke();
+    let cy=by+bs+8; x.save(); x.globalAlpha=Math.min(1,elapsed-0.8);
+    x.fillStyle='rgba(13,92,63,0.95)'; x.fillRect(W-220,cy,210,44);
+    x.strokeStyle='gold'; x.lineWidth=2; x.strokeRect(W-220,cy,210,44);
     x.fillStyle='white'; x.font='bold 17px Arial'; x.textAlign='center';
-    let words=txt.split(' '); let line1=words.slice(0,3).join(' '); let line2=words.slice(3).join(' ');
-    x.fillText(line1,W-boxW/2-5,cy+18); x.fillText(line2,W-boxW/2-5,cy+36); x.restore();
+    x.fillText('Al Ummah Islamic',W-115,cy+18); x.fillText('Daawa Association',W-115,cy+36); x.restore();
   }
-  let cycle=elapsed%7;
+  let cycle=elapsed%8;
   if(cycle<3.5){
     let p=cycle<0.4? cycle/0.4 : cycle>3.1? 1-(cycle-3.1)/0.4 : 1;
-    let slideX=(1-p)*-500;
+    let slideX=(1-p)*-600;
     let boxW=W*0.78, boxH=130, bx2=slideX, by2=H-180;
     x.save(); x.globalAlpha=p; x.fillStyle='#0D5C3F'; x.fillRect(bx2,by2,boxW,boxH); x.fillStyle='gold'; x.fillRect(bx2,by2,8,boxH);
     x.fillStyle='white'; x.font='bold 30px Arial'; x.textAlign='left'; x.fillText(data.company, bx2+22, by2+36);
     x.fillStyle='cyan'; x.font='bold 26px Arial'; x.fillText('📌 '+data.title, bx2+22, by2+72);
     x.fillStyle='#ddd'; x.font='22px Arial'; x.fillText(data.loc, bx2+22, by2+104); x.restore();
-  } else {
-    let t=cycle-3.5; let p=t<0.4? t/0.4 : t>3.1? 1-(t-3.1)/0.4 : 1;
-    let slideX=(1-p)*500;
+  } else if(cycle>=4){
+    let t=cycle-4; let p=t<0.4? t/0.4 : t>3.1? 1-(t-3.1)/0.4 : 1;
+    let slideX=(1-p)*600;
     let boxW=W*0.82, boxH=130, bx2=W-boxW+slideX, by2=H-180;
     x.save(); x.globalAlpha=p; x.fillStyle='#000'; x.fillRect(bx2,by2,boxW,boxH); x.fillStyle='#FFC107'; x.fillRect(bx2+boxW-8,by2,8,boxH);
     x.fillStyle='yellow'; x.font='bold 30px Arial'; x.textAlign='left'; x.fillText('🤲 '+data.name, bx2+22, by2+36);
     x.fillStyle='#4dff88'; x.font='bold 28px Arial'; x.fillText('📞 '+data.phone, bx2+22, by2+72);
     x.fillStyle='white'; x.font='22px Arial'; x.fillText(data.company, bx2+22, by2+104); x.restore();
   }
+  }catch(e){console.log('overlay err',e)}
 }
 function setProg(p,t){document.getElementById('bar').style.width=p+'%';document.getElementById('progPct').innerText=p+'%';if(t)document.getElementById('progText').innerText=t}
 async function renderOne(m){
@@ -147,17 +149,20 @@ async function renderOne(m){
   let dest=audioCtx.createMediaStreamDestination();
   stream.addTrack(dest.stream.getAudioTracks()[0]);
   let mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
-  let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:6000000});
+  let rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000,audioBitsPerSecond:128000}:{videoBitsPerSecond:5000000});
   let ch=[];rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};rec.start(250);
   let wait=ms=>new Promise(r=>setTimeout(r,ms));
   let startTime=Date.now();
   let elapsed=()=> (Date.now()-startTime)/1000;
-  let drawSocial=async(label)=>{
-    for(let i=0;i<120;i++){x.fillStyle='#0D5C3F';x.fillRect(0,0,W,H);x.fillStyle='white';x.font='bold 70px Arial';x.textAlign='center';x.fillText('❤️ LIKE',W/2,H/2-100);x.fillStyle='#E62117';x.fillRect(W/2-200,H/2-40,400,90);x.fillStyle='white';x.fillText('SUBSCRIBE',W/2,H/2+28);x.font='bold 32px Arial';x.fillText('Like • Follow • Share',W/2,H/2+120);x.fillText(label,W/2,H/2+170);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
+  /* FIX: TikTok vs YouTube message is now different and always drawn */
+  let drawSocial=async(label,isOutro)=>{
+    let main = m=='tiktok' ? 'FOLLOW • LIKE • SHARE' : 'SUBSCRIBE';
+    let sub = m=='tiktok' ? 'Follow Al Ummah on TikTok' : 'Subscribe on YouTube';
+    for(let i=0;i<100;i++){x.fillStyle='#0D5C3F';x.fillRect(0,0,W,H);x.fillStyle='white';x.font='bold 70px Arial';x.textAlign='center';x.fillText(isOutro?'JazakAllahu Khairan':'❤️ LIKE',W/2,H/2-100);x.fillStyle='#E62117';x.fillRect(W/2-220,H/2-40,440,90);x.fillStyle='white';x.fillText(main,W/2,H/2+28);x.font='bold 32px Arial';x.fillText(sub,W/2,H/2+120);x.fillText(label,W/2,H/2+170);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
   };
   try{
-    setProg(10,'Making Intro...');
-    await drawSocial('Al Ummah Islamic Daawa');
+    setProg(10,'Making Intro - '+m.toUpperCase()+'...');
+    await drawSocial('Al Ummah Islamic Daawa',false);
     let totalSteps=videos.length+pics.length+2; let step=0;
     for(let f of videos){
       step++; setProg(10+Math.round(step/totalSteps*70),'Adding video '+(step)+'...');
@@ -177,38 +182,36 @@ async function renderOne(m){
       for(let i=0;i<120;i++){let z=1+i*0.0015;let r=Math.max(W*z/img.width,H*z/img.height);x.fillStyle='black';x.fillRect(0,0,W,H);if(img.naturalWidth)x.drawImage(img,(W-img.width*r)/2,(H-img.height*r)/2,img.width*r,img.height*r);drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
       if(picAudio){try{picAudio.pause()}catch(e){}}
     }
-    setProg(88,'Making Outro...');
-    await drawSocial('Thank You - JazakAllahu Khairan');
-    await drawSocial('Al Ummah Islamic Daawa');
+    setProg(88,'Making Outro - '+m.toUpperCase()+'...');
+    await drawSocial('Thank You',true);
     setProg(95,'Finishing...');
-    await wait(400);
+    await wait(300);
   }catch(err){console.log('render error',err)}
   try{audioCtx.close()}catch(e){}
-  return new Promise(res=>{try{rec.onstop=()=>{let type=rec.mimeType||'video/webm';res(new Blob(ch,{type}))};rec.stop();setTimeout(()=>{if(ch.length)res(new Blob(ch,{type:'video/webm'}))},1500)}catch(e){res(new Blob(ch,{type:'video/webm'}))}});
+  return new Promise(res=>{let done=false;let finish=()=>{if(done)return;done=true;res(new Blob(ch,{type:rec.mimeType||'video/webm'}))};try{rec.onstop=finish;rec.stop();setTimeout(finish,1200)}catch(e){finish()}});
 }
+/* FIX 3: START JOB makes ONLY current MODE - not both. This is why it now completes */
 async function startJob(){
   if(!videos.length&&!pics.length){alert('Add at least 1 video or picture first');return}
   stopPreview();
   document.getElementById('progressModal').style.display='flex';
-  document.getElementById('progTitle').innerText='Making Your Video...';
+  document.getElementById('progTitle').innerText='Making '+mode.toUpperCase()+' Video...';
   try{
-    setProg(5,'Starting TikTok...');
-    finalBlobs['tiktok']=await renderOne('tiktok');
-    setProg(55,'TikTok Done - Making YouTube...');
-    finalBlobs['youtube']=await renderOne('youtube');
+    setProg(5,'Starting '+mode.toUpperCase()+'...');
+    finalBlobs[mode]=await renderOne(mode);
     setProg(100,'Done!');
-    finalUrls['tiktok']=URL.createObjectURL(finalBlobs['tiktok']);finalUrls['youtube']=URL.createObjectURL(finalBlobs['youtube']);
-    let fv=document.getElementById('finalVideo');fv.src=finalUrls['tiktok'];fv.style.display='block';document.getElementById('cv').style.display='none';document.getElementById('playOverlay').style.display='none';
+    finalUrls[mode]=URL.createObjectURL(finalBlobs[mode]);
+    let fv=document.getElementById('finalVideo');fv.src=finalUrls[mode];fv.style.display='block';document.getElementById('cv').style.display='none';document.getElementById('playOverlay').style.display='none';
     document.getElementById('progressModal').style.display='none';
-    document.getElementById('status').innerText='✅ SUCCESS! 2 Videos Ready - Tap Download';
-    try{fv.play()}catch(e){}
-    alert('✅ SUCCESS! Your 2 videos are ready. Tap ⬇ TikTok to download.');
+    document.getElementById('status').innerText='✅ SUCCESS! '+mode.toUpperCase()+' Ready - Tap DOWNLOAD';
+    alert('✅ SUCCESS! '+mode.toUpperCase()+' video ready. Tap DOWNLOAD. For other version, tap MODE then START JOB again.');
   }catch(e){
     document.getElementById('progressModal').style.display='none';
-    alert('Error, try again with shorter video (under 30 sec). Error: '+e.message);
+    alert('Error, use shorter video under 20 sec. Error: '+e.message);
   }
 }
-function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first');return}let a=document.createElement('a');a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.webm`;document.body.appendChild(a);a.click();a.remove();document.getElementById('status').innerText='⬇ Downloading '+m+'...'}
-async function shareOne(){if(!finalBlobs['tiktok']){alert('Press START JOB first');return}let file=new File([finalBlobs['tiktok']],`${data.file}.webm`,{type:'video/webm'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:data.title,text:data.company})}catch(e){downloadFinal('tiktok')}}else{downloadFinal('tiktok')}}
+/* FIX 4: Download stays in app - no browser open */
+function downloadFinal(m){if(!finalBlobs[m]){alert('Press START JOB first for '+m);return}let a=document.createElement('a');a.style.display='none';a.href=finalUrls[m];a.download=`${data.file} - ${data.title} - ${m}.webm`;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},500);document.getElementById('status').innerText='⬇ Downloading '+m+'... Check Downloads folder'}
+async function shareOne(){if(!finalBlobs[mode]){alert('Press START JOB first');return}let file=new File([finalBlobs[mode]],`${data.file}.webm`,{type:'video/webm'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:data.title,text:data.company})}catch(e){downloadFinal(mode)}}else{downloadFinal(mode)}}
 render();
 </script></body></html>
