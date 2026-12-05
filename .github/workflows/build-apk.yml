@@ -15,20 +15,23 @@ jobs:
 
       - name: Create Android WebView App
         run: |
-          mkdir -p www
-          cp index.html www/ || true
-          cp manifest.json www/ || true
-          cp icon-192.png www/ || true
-          cp icon-512.png www/ || true
-          cp logo.png www/ || true
-          cp sw.js www/ || true
-          cp *.css www/ || true
-          cp *.js www/ || true
-
           mkdir -p app/src/main/java/com/alummah/editor
           mkdir -p app/src/main/assets
-          cp -r www/* app/src/main/assets/ || true
+          mkdir -p app/src/main/res/values
           cp index.html app/src/main/assets/ || true
+          cp manifest.json app/src/main/assets/ || true
+          cp logo.png app/src/main/assets/ || true
+          cp icon-192.png app/src/main/assets/ || true
+          cp icon-512.png app/src/main/assets/ || true
+          cp sw.js app/src/main/assets/ || true
+          cp *.css app/src/main/assets/ || true
+          cp *.js app/src/main/assets/ || true
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          android.enableJetifier=true
+          EOF
 
           cat > settings.gradle <<'EOF'
           rootProject.name = "AlUmmahEditor"
@@ -62,23 +65,70 @@ jobs:
 
           cat > app/src/main/java/com/alummah/editor/MainActivity.java <<'EOF'
           package com.alummah.editor;
+          import android.content.Intent;
+          import android.net.Uri;
           import android.os.Bundle;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import androidx.appcompat.app.AppCompatActivity;
           public class MainActivity extends AppCompatActivity {
+            WebView w;
+            ValueCallback<Uri[]> fileCallback;
+            static final int REQ_FILE = 100;
             protected void onCreate(Bundle b) {
               super.onCreate(b);
-              WebView w = new WebView(this);
+              w = new WebView(this);
               setContentView(w);
               WebSettings s = w.getSettings();
               s.setJavaScriptEnabled(true);
               s.setDomStorageEnabled(true);
               s.setAllowFileAccess(true);
+              s.setAllowContentAccess(true);
+              s.setAllowFileAccessFromFileURLs(true);
+              s.setAllowUniversalAccessFromFileURLs(true);
               s.setMediaPlaybackRequiresUserGesture(false);
+              s.setLoadWithOverviewMode(true);
+              s.setUseWideViewPort(true);
               w.setWebViewClient(new WebViewClient());
+              w.setWebChromeClient(new WebChromeClient() {
+                public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                  if (fileCallback != null) fileCallback.onReceiveValue(null);
+                  fileCallback = callback;
+                  Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                  i.addCategory(Intent.CATEGORY_OPENABLE);
+                  i.setType("*/*");
+                  String[] types = {"video/*","image/*","audio/*"};
+                  i.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                  i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                  startActivityForResult(Intent.createChooser(i, "Choose file"), REQ_FILE);
+                  return true;
+                }
+              });
               w.loadUrl("file:///android_asset/index.html");
+            }
+            protected void onActivityResult(int req, int res, Intent data) {
+              super.onActivityResult(req, res, data);
+              if (req == REQ_FILE && fileCallback != null) {
+                Uri[] results = null;
+                if (res == RESULT_OK && data != null) {
+                  if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    results = new Uri[n];
+                    for (int j = 0; j < n; j++) results[j] = data.getClipData().getItemAt(j).getUri();
+                  } else if (data.getData() != null) {
+                    results = new Uri[]{data.getData()};
+                  }
+                }
+                fileCallback.onReceiveValue(results);
+                fileCallback = null;
+              }
+            }
+            public void onBackPressed() {
+              if (w.canGoBack()) w.goBack();
+              else super.onBackPressed();
             }
           }
           EOF
@@ -86,22 +136,22 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+            <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+            <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
             <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
-            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-            <application android:label="Al Ummah Editor" android:theme="@style/Theme.AppCompat.Light.NoActionBar" android:allowBackup="true">
-              <activity android:name=".MainActivity" android:exported="true">
+            <application android:label="Al Ummah Editor" android:theme="@style/Theme.AppCompat.Light.NoActionBar" android:allowBackup="true" android:requestLegacyExternalStorage="true">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
             </application>
           </manifest>
           EOF
 
-          mkdir -p app/src/main/res/values
           echo '<resources><string name="app_name">Al Ummah Editor</string></resources>' > app/src/main/res/values/strings.xml
 
       - name: Build APK
         run: |
-          # Create gradle wrapper
           wget -q https://services.gradle.org/distributions/gradle-8.5-bin.zip -O gradle.zip
           unzip -q gradle.zip
           ./gradle-8.5/bin/gradle wrapper --gradle-version 8.5 || true
