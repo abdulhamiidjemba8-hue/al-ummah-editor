@@ -166,13 +166,15 @@ async function renderOne(m){
     let totalSteps=videos.length+pics.length+2; let step=0;
     for(let f of videos){
       step++; setProg(10+Math.round(step/totalSteps*70),'Adding video '+(step)+'...');
-      let url=URL.createObjectURL(f);let v=document.createElement('video');v.src=url;v.muted=false;v.volume=1;v.playsInline=true;
-      try{let src=audioCtx.createMediaElementSource(v);src.connect(dest);}catch(e){}
-      try{await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;setTimeout(res,3000)});await v.play().catch(()=>{});}catch(e){}
+      let url=URL.createObjectURL(f);let v=document.createElement('video');v.src=url;v.muted=true;v.volume=0;v.playsInline=true;v.style.display='none';document.body.appendChild(v);
+try{await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;setTimeout(res,3000)});await v.play();}catch(e){}
+// SOUND separately - so picture can be muted and still have sound
+let vAudio=document.createElement('audio');vAudio.src=url;vAudio.volume=1;vAudio.style.display='none';document.body.appendChild(vAudio);
+try{let sA=audioCtx.createMediaElementSource(vAudio);sA.connect(dest);await vAudio.play().catch(()=>{});}catch(e){}
       let dur=Math.min(v.duration&&isFinite(v.duration)?v.duration*1000:8000,15000);
       let st=Date.now();
       while(Date.now()-st<dur&&!v.ended){x.fillStyle='black';x.fillRect(0,0,W,H);if(v.videoWidth){let r=Math.max(W/v.videoWidth,H/v.videoHeight);x.drawImage(v,(W-v.videoWidth*r)/2,(H-v.videoHeight*r)/2,v.videoWidth*r,v.videoHeight*r);}drawAnimatedOverlay(x,W,H,elapsed());await wait(33)}
-      try{v.pause()}catch(e){} URL.revokeObjectURL(url);
+     try{v.pause();vAudio.pause();v.remove();vAudio.remove();}catch(e){} URL.revokeObjectURL(url);
     }
     for(let f of pics){
       step++; setProg(10+Math.round(step/totalSteps*70),'Adding picture '+(step)+'...');
@@ -201,7 +203,7 @@ async function startJob(){
     finalBlobs[mode]=await renderOne(mode);
     setProg(100,'Done!');
     finalUrls[mode]=URL.createObjectURL(finalBlobs[mode]);
-    let fv=document.getElementById('finalVideo');fv.src=finalUrls[mode];fv.style.display='block';document.getElementById('cv').style.display='none';document.getElementById('playOverlay').style.display='none';
+   let fv=document.getElementById('finalVideo');fv.src=finalUrls[mode];fv.load();fv.style.display='block';document.getElementById('cv').style.display='none';fv.muted=false;fv.play().catch(()=>{});document.getElementById('cv').style.display='none';document.getElementById('playOverlay').style.display='none';
     document.getElementById('progressModal').style.display='none';
     document.getElementById('status').innerText='✅ SUCCESS! '+mode.toUpperCase()+' Ready - Tap DOWNLOAD';
     alert('✅ SUCCESS! '+mode.toUpperCase()+' video ready. Tap DOWNLOAD. For other version, tap MODE then START JOB again.');
