@@ -161,7 +161,7 @@ async function render(){
     if(useMp4){
       muxer = new window.Mp4Muxer.Muxer({
         target: new window.Mp4Muxer.ArrayBufferTarget(),
-        video: { codec: 'V', width: W, height: H },
+       video: { codec: 'avc', width: W, height: H },
         fastStart: 'in-memory',
         firstTimestampBehavior: 'offset'
       });
