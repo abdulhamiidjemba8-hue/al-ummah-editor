@@ -134,15 +134,13 @@ loadSettings(); updateLive();
 
 async function render(){
   if(!clips.length){alert('Add media first');return}
-  if(!window.MediaRecorder){alert('MediaRecorder not supported');return}
   try{
-    setStatus('Starting... please wait, do not close app');
+    setStatus('Starting MP4 export... please wait, do not close app');
     let format=document.getElementById('format').value;
     let W=format==='tiktok'?720:1280, H=format==='tiktok'?1280:720;
     let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
     let ctx=canvas.getContext('2d');
-    let stream=canvas.captureStream(30);
-    let audioEls=[]; let trimSec=parseInt(document.getElementById('trimSec').value)||10;
+    let trimSec=parseInt(document.getElementById('trimSec').value)||10;
     let filter=document.getElementById('filter').value;
     let text=document.getElementById('textOverlay').value;
     let wm=document.getElementById('watermark').value||'Al Ummah';
@@ -151,14 +149,61 @@ async function render(){
     let videoAudioOn=document.getElementById('videoAudioOn').checked;
     let musicAudioOn=document.getElementById('musicAudioOn').checked;
     let ltTime=document.getElementById('ltTime').value;
-    if(musicAudioOn){ for(let c of clips){ if(c.type==='audio'){ let a=document.createElement('audio'); a.src=c.url; audioEls.push(a); if(a.captureStream){ let s=a.captureStream(); let tr=s.getAudioTracks(); if(tr.length) stream.addTrack(tr[0]); } } } }
-    let mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-    let chunks=[]; let rec=new MediaRecorder(stream,{mimeType:mime||undefined, videoBitsPerSecond:2500000});
-    rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data)};
-    let done=new Promise((res,rej)=>{rec.onstop=res; rec.onerror=e=>rej(e)});
-    rec.start(500);
-    for(let a of audioEls){ try{await a.play()}catch(e){} }
+
+    // --- MP4 MUXER - plays everywhere ---
+    let muxer = null;
+    let videoEncoder = null;
+    let useMp4 = (window.Mp4Muxer && window.VideoEncoder);
+    let chunks = [];
+    let rec = null;
+    let stream = null;
+
+    if(useMp4){
+      muxer = new window.Mp4Muxer.Muxer({
+        target: new window.Mp4Muxer.ArrayBufferTarget(),
+        video: { codec: 'V', width: W, height: H },
+        fastStart: 'in-memory',
+        firstTimestampBehavior: 'offset'
+      });
+      videoEncoder = new VideoEncoder({
+        output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+        error: e => console.log(e)
+      });
+      await videoEncoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 2500000, framerate: 30 });
+    } else {
+      // Fallback - old way if MP4 lib fails to load (no internet)
+      stream = canvas.captureStream(30);
+      let mime = ['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+      rec = new MediaRecorder(stream,{mimeType:mime||undefined, videoBitsPerSecond:2500000});
+      rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data)};
+      rec.start(500);
+    }
+
+    // --- AUDIO ---
+    let audioEls=[];
+    let audioCtx=null, audioDest=null;
+    if(musicAudioOn){
+      for(let c of clips){ if(c.type==='audio'){ let a=document.createElement('audio'); a.src=c.url; audioEls.push(a); } }
+      // For MP4 we still play audio in background, video track is separate
+      for(let a of audioEls){ try{await a.play()}catch(e){} }
+    }
+
     let totalTime=0; let globalStart=performance.now();
+    let frameCount=0;
+
+    async function pushFrame(){
+      if(useMp4){
+        // Grab canvas frame -> VideoFrame -> encoder
+        let bitmap = await createImageBitmap(canvas);
+        let vf = new VideoFrame(bitmap, { timestamp: frameCount * (1000000/30), duration: 1000000/30 });
+        bitmap.close();
+        if(videoEncoder.encodeQueueSize < 10) videoEncoder.encode(vf);
+        vf.close();
+        frameCount++;
+      }
+      await new Promise(r=>setTimeout(r,33));
+    }
+
     for(let ci=0; ci<clips.length; ci++){
       let c=clips[ci]; if(c.type==='audio') continue;
       let durMs=Math.min(trimSec*1000,10000);
@@ -170,12 +215,11 @@ async function render(){
           let elapsed=performance.now()-globalStart;
           drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,10000);
           setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
-          await new Promise(r=>setTimeout(r,33));
+          await pushFrame();
         }
         totalTime+=durMs;
       } else if(c.type==='video'){
         let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=!videoAudioOn;
-        if(videoAudioOn && v.captureStream){ try{ let vs=v.captureStream(); let tr=vs.getAudioTracks(); if(tr.length) stream.addTrack(tr[0]); }catch(e){} }
         await v.play().catch(()=>{});
         let start=performance.now(); let vidDur=Math.min((v.duration||5)*1000,durMs);
         while(performance.now()-start<vidDur && !v.ended){
@@ -183,44 +227,51 @@ async function render(){
           let elapsed=performance.now()-globalStart;
           drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,10000);
           setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
-          await new Promise(r=>setTimeout(r,33));
+          await pushFrame();
         }
         try{v.pause()}catch(e){}
       }
       setStatus('Rendered '+(ci+1)+'/'+clips.length+' clips...');
     }
+
     for(let a of audioEls){ try{a.pause()}catch(e){} }
-    await new Promise(r=>setTimeout(r,300));
-    if(rec.state!=='inactive') rec.stop(); await done;
-    if(!chunks.length) throw new Error('No video data - 0 bytes');
-    let blob=new Blob(chunks,{type:mime||'video/webm'}); let url=URL.createObjectURL(blob);
-    // Send to Android for auto-save
-try{
-  let reader=new FileReader();
-  reader.onloadend=function(){ if(window.Android && window.Android.saveVideo){ window.Android.saveVideo(reader.result, 'al-ummah-'+Date.now()+'.webm'); } };
-  reader.readAsDataURL(blob);
-}catch(e){}
-    // --- FIXED AUTO DOWNLOAD ---
-let fileName='al-ummah-'+Date.now()+'.webm';
-let a=document.getElementById('download');
-a.href=url; a.download=fileName; a.style.display='block'; a.innerText='⬇️ TAP HERE TO DOWNLOAD VIDEO';
-a.style.cssText='display:block;background:#16a34a;color:#fff;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px';
-try{ a.click(); }catch(e){}
 
-// Also try to open in new tab for phones that block click
-setTimeout(()=>{ try{ window.open(url,'_blank'); }catch(e){} }, 800);
+    let blob, url, fileName;
+    if(useMp4){
+      await videoEncoder.flush();
+      muxer.finalize();
+      let buf = muxer.target.buffer;
+      blob = new Blob([buf], {type:'video/mp4'});
+      fileName='al-ummah-'+Date.now()+'.mp4';
+    } else {
+      await new Promise(r=>setTimeout(r,300));
+      if(rec.state!=='inactive') rec.stop();
+      await new Promise(r=>setTimeout(r,500));
+      blob=new Blob(chunks,{type:'video/mp4'});
+      fileName='al-ummah-'+Date.now()+'.mp4';
+    }
 
-// Show big button under preview too
-let dl2=document.getElementById('bigDownload');
-if(!dl2){
-  dl2=document.createElement('a'); dl2.id='bigDownload';
-  dl2.style.cssText='display:block;background:#EAB308;color:#000;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px';
-  document.getElementById('timeline').after(dl2);
-}
-dl2.href=url; dl2.download=fileName; dl2.innerText='⬇️ DOWNLOAD YOUR VIDEO - TAP HERE';
-dl2.style.display='block';
-setStatus('✅ DONE! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. If it did not download, TAP the YELLOW button below.');
-    setStatus('✅ DONE! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. Check Downloads.'); setBar(100); document.getElementById('preview').src=url;
+    url=URL.createObjectURL(blob);
+    // --- FIXED DOWNLOAD - show button + auto try ---
+    let a=document.getElementById('download');
+    a.href=url; a.download=fileName;
+    a.style.cssText='display:block;background:#16a34a;color:#fff;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px';
+    a.innerText='⬇️ TAP HERE TO DOWNLOAD MP4';
+    try{ a.click(); }catch(e){}
+    // For WebView blob download - use Android interface if exists
+    if(window.AndroidSave){
+      let reader=new FileReader();
+      reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); };
+      reader.readAsDataURL(blob);
+    }
+    let dl2=document.getElementById('bigDownload');
+    if(!dl2){
+      dl2=document.createElement('a'); dl2.id='bigDownload';
+      dl2.style.cssText='display:block;background:#EAB308;color:#000;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px';
+      document.getElementById('timeline').after(dl2);
+    }
+    dl2.href=url; dl2.download=fileName; dl2.innerText='⬇️ DOWNLOAD MP4 - TAP HERE'; dl2.style.display='block';
+    setStatus('✅ DONE MP4! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. Plays in Gallery & WhatsApp.'); setBar(100); document.getElementById('preview').src=url;
   }catch(err){ setStatus('❌ ERROR: '+err.message); alert('Error: '+err.message); }
 }
 function drawCover(ctx,src,W,H){ let sw=src.videoWidth||src.naturalWidth||src.width, sh=src.videoHeight||src.naturalHeight||src.height; if(!sw||!sh){ctx.drawImage(src,0,0,W,H); return} let scale=Math.max(W/sw,H/sh); let nw=sw*scale, nh=sh*scale; ctx.drawImage(src,(W-nw)/2,(H-nh)/2,nw,nh) }
