@@ -188,7 +188,26 @@ async function render(){
     if(rec.state!=='inactive') rec.stop(); await done;
     if(!chunks.length) throw new Error('No video data - 0 bytes');
     let blob=new Blob(chunks,{type:mime||'video/webm'}); let url=URL.createObjectURL(blob);
-    let a=document.getElementById('download'); a.href=url; a.download='al-ummah-'+Date.now()+'.webm'; a.click();
+    // --- FIXED AUTO DOWNLOAD ---
+let fileName='al-ummah-'+Date.now()+'.webm';
+let a=document.getElementById('download');
+a.href=url; a.download=fileName; a.style.display='block'; a.innerText='⬇️ TAP HERE TO DOWNLOAD VIDEO';
+a.style.cssText='display:block;background:#16a34a;color:#fff;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px';
+try{ a.click(); }catch(e){}
+
+// Also try to open in new tab for phones that block click
+setTimeout(()=>{ try{ window.open(url,'_blank'); }catch(e){} }, 800);
+
+// Show big button under preview too
+let dl2=document.getElementById('bigDownload');
+if(!dl2){
+  dl2=document.createElement('a'); dl2.id='bigDownload';
+  dl2.style.cssText='display:block;background:#EAB308;color:#000;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px';
+  document.getElementById('timeline').after(dl2);
+}
+dl2.href=url; dl2.download=fileName; dl2.innerText='⬇️ DOWNLOAD YOUR VIDEO - TAP HERE';
+dl2.style.display='block';
+setStatus('✅ DONE! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. If it did not download, TAP the YELLOW button below.');
     setStatus('✅ DONE! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. Check Downloads.'); setBar(100); document.getElementById('preview').src=url;
   }catch(err){ setStatus('❌ ERROR: '+err.message); alert('Error: '+err.message); }
 }
