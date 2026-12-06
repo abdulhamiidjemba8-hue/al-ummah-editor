@@ -259,9 +259,11 @@ async function render(){
     a.innerText='⬇️ TAP HERE TO DOWNLOAD MP4';
     try{ a.click(); }catch(e){}
     // For WebView blob download - use Android interface if exists
-    if(window.AndroidSave){
+    // For WebView - try BOTH names, one will work
+    let bridge = window.AndroidSave || window.Android;
+    if(bridge && bridge.saveVideo){
       let reader=new FileReader();
-      reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); };
+      reader.onload=()=>{ try{ bridge.saveVideo(reader.result, fileName); }catch(e){} };
       reader.readAsDataURL(blob);
     }
     let dl2=document.getElementById('bigDownload');
