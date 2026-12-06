@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al Ummah Editor - PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0f;color:#fff;font-family:system-ui,sans-serif;padding-bottom:110px}
+header{padding:12px 10px;text-align:center;background:#0B6E4F;font-weight:900;font-size:19px;position:sticky;top:0;z-index:20}
+header small{display:block;font-size:11px;font-weight:600;opacity:.9;letter-spacing:1px}
+#stage{position:relative;background:#000}
+#preview{width:100%;aspect-ratio:9/16;background:#000;object-fit:contain;display:block}
+#preview.wide{aspect-ratio:16/9}
+#liveLT{position:absolute;left:12px;right:12px;bottom:78px;pointer-events:none;display:none}
+#liveLT .box{background:linear-gradient(90deg,#0B6E4F,#111827);border-left:8px solid #22c55e;border-radius:14px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#liveLT .name{font-size:32px;font-weight:900;line-height:1.05}
+#liveLT .sub{font-size:19px;font-weight:700;margin-top:7px;color:#E5E7EB}
+#liveLT .meta{font-size:16px;margin-top:5px;color:#D1D5DB}
+#liveBadge{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.pill{font-size:12px;font-weight:800;padding:7px 10px;border-radius:999px}
+.pill.yt{background:#FF0000}.pill.tt{background:#000;border:1px solid #fff}
+#status{text-align:center;background:#111827;padding:9px;font-size:13px;min-height:38px}
+#progress{height:8px;background:#333;margin:8px 10px;border-radius:10px;overflow:hidden}
+#bar{height:100%;width:0%;background:#22c55e}
+#timeline{display:flex;gap:8px;overflow-x:auto;padding:10px}
+.clip{min-width:115px;height:66px;background:#1F2937;border:2px solid #374151;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:6px;cursor:pointer}
+.clip.audio{border-color:#22c55e}
+button,input,select{padding:11px 12px;border-radius:12px;border:0;background:#1F2937;color:#fff;font-size:14px;width:100%}
+button{cursor:pointer;font-weight:700}
+button.primary{background:#16a34a}button.danger{background:#dc2626}button.gold{background:#EAB308;color:#000}button.dark{background:#374151}
+.row{display:flex;gap:8px}.row>*{flex:1}
+label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
+.toggle{display:flex;align-items:center;justify-content:space-between;background:#1F2937;padding:11px 12px;border-radius:12px;margin-top:8px}
+.toggle b{font-size:14px}.toggle span{font-size:12px;color:#9CA3AF}
+.switch{width:52px !important;height:30px;appearance:none;background:#374151;border-radius:999px;position:relative;padding:0}
+.switch:checked{background:#22c55e}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s}
+.switch:checked:after{left:25px}
+#drawer{position:fixed;left:0;right:0;bottom:0;background:#111827;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.7);z-index:50;transform:translateY(calc(100% - 88px));transition:transform .28s}
+#drawer.open{transform:translateY(0)}
+#handle{padding:10px 10px 2px;text-align:center;cursor:pointer}
+#handle i{display:block;width:60px;height:6px;background:#4B5563;border-radius:99px;margin:0 auto}
+#handle b{font-size:13px;display:block;margin-top:6px}
+#drawerBody{max-height:72vh;overflow-y:auto;padding:4px 12px 18px}
+#addBar{display:flex;gap:8px;padding:8px 10px 0}#addBar button{flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-end;justify-content:center;z-index:100}
+.modal.open{display:flex}
+.sheet{background:#111827;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 14px 22px;max-height:88vh;overflow-y:auto}
+.sheet h3{margin:4px 0 12px;font-size:18px}
+.choice{display:flex;gap:10px;margin-top:10px}.choice button{padding:16px 10px;font-size:15px}
+</style></head>
+<body>
+<header>🕌 AL UMMAH EDITOR <small>PROFESSIONAL • HALAL EDITING</small></header>
+<div id="stage">
+  <video id="preview" controls playsinline></video>
+  <div id="liveLT"><div class="box"><div class="name" id="ltLiveName">Your Name</div><div class="sub" id="ltLiveSub">Company • Location</div><div class="meta" id="ltLiveMeta">📞 Contact • Message</div></div></div>
+  <div id="liveBadge"><span class="pill yt" id="badgeYT">▶ Subscribe</span><span class="pill tt" id="badgeTT">♪ Follow</span></div>
+</div>
+<div id="status">Ready. Tap ADD to choose Video / Picture / Audio.</div>
+<div id="progress"><div id="bar"></div></div>
+<div id="timeline"></div>
+
+<div class="modal" id="addModal"><div class="sheet">
+  <h3>➕ What do you want to add?</h3>
+  <p style="color:#9CA3AF;font-size:13px;margin:0">Choose one. You can add many times.</p>
+  <div class="choice"><button class="primary" onclick="pickType('video')">🎬 VIDEO</button><button class="gold" onclick="pickType('image')">🖼️ PICTURE</button><button class="dark" onclick="pickType('audio')">🎵 AUDIO</button></div>
+  <input type="file" id="fileInput" hidden multiple>
+  <button class="dark" style="margin-top:12px" onclick="closeAdd()">Close</button>
+</div></div>
+
+<div class="modal" id="ltModal"><div class="sheet">
+  <h3>✏️ Edit Lower Third - Bigger Text</h3>
+  <div class="toggle"><div><b>Show Lower Third</b><br><span>Burned into exported video</span></div><input type="checkbox" id="ltShow" class="switch" checked onchange="updateLive()"></div>
+  <label>Full Name</label><input id="ltName" value="Sheikh" oninput="updateLive()" placeholder="e.g. Sheikh Ahmed">
+  <label>Company Name</label><input id="ltCompany" value="Al Ummah Media" oninput="updateLive()" placeholder="e.g. Al Ummah Media">
+  <label>Location</label><input id="ltLocation" value="Kampala, Uganda" oninput="updateLive()" placeholder="e.g. Kampala, Uganda">
+  <label>Contact - Phone / WhatsApp</label><input id="ltContact" value="+256 700 000 000" oninput="updateLive()" placeholder="e.g. +256 700 000 000">
+  <label>Lower Third Message</label><input id="ltMsg" value="Follow for Daily Reminders" oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders">
+  <label>Style</label><select id="ltStyle" onchange="updateLive()"><option value="green">Green + Black - Professional</option><option value="gold">Gold + Black - Premium</option><option value="white">White + Black - Clean</option></select>
+  <div class="row" style="margin-top:14px"><button class="primary" onclick="closeLT()">✅ DONE - SAVE</button><button class="danger" onclick="clearLT()">Clear</button></div>
+</div></div>
+
+<div id="drawer">
+  <div id="handle" onclick="toggleDrawer()"><i></i><b>⬆️ Swipe Up - All Tools • Tap to Open / Close</b></div>
+  <div id="addBar"><button class="primary" onclick="openAdd()">➕ ADD MEDIA</button><button class="gold" onclick="openLT()">✏️ EDIT LOWER THIRD</button></div>
+  <div id="drawerBody">
+    <div class="row"><div><label>Format</label><select id="format" onchange="changeFormat()"><option value="tiktok">TikTok 9:16</option><option value="youtube">YouTube 16:9</option></select></div><div><label>Filter</label><select id="filter"><option value="none">No Filter</option><option value="grayscale(1)">Black & White</option><option value="sepia(0.6)">Sepia</option><option value="contrast(1.3) saturate(1.4)">Vivid</option><option value="brightness(1.2)">Bright</option></select></div></div>
+    <label>Text on Video - Top Title</label><input id="textOverlay" placeholder="e.g. NEW VIDEO TODAY">
+    <label>Watermark</label><input id="watermark" value="Al Ummah">
+    <div class="toggle"><div><b>🔊 Video Sound - ON / OFF</b><br><span>Original sound from added video</span></div><input type="checkbox" id="videoAudioOn" class="switch" checked></div>
+    <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch" checked></div>
+    <div class="toggle"><div><b>🔊 Preview Sound</b><br><span>Sound while you watch preview</span></div><input type="checkbox" id="previewAudioOn" class="switch" checked onchange="applyPreviewAudio()"></div>
+    <div class="toggle"><div><b>▶ YouTube Subscribe Button</b><br><span>Auto shows Subscribe</span></div><input type="checkbox" id="showYT" class="switch" checked onchange="updateLive()"></div>
+    <label>Your YouTube Channel Name</label><input id="ytName" value="@AlUmmah" oninput="updateLive()">
+    <div class="toggle"><div><b>♪ TikTok Follow Button</b><br><span>Auto shows Follow</span></div><input type="checkbox" id="showTT" class="switch" checked onchange="updateLive()"></div>
+    <label>Your TikTok @ Name</label><input id="ttName" value="@alummah" oninput="updateLive()">
+    <div class="row"><div><label>Max Seconds Per Clip</label><input type="number" id="trimSec" value="10" min="1" max="30"></div><div><label>Lower Third Time</label><select id="ltTime"><option value="all">Show Whole Video</option><option value="first5">First 5 Sec Only</option><option value="last5">Last 5 Sec Only</option></select></div></div>
+    <div class="row" style="margin-top:14px"><button class="primary" onclick="render()">▶ START JOB - EXPORT VIDEO</button><button class="danger" onclick="clips=[];renderTimeline();setStatus('Cleared')">🗑 CLEAR</button></div>
+    <p style="text-align:center;color:#9CA3AF;font-size:12px">Lower Third, Subscribe & Follow will be burned into exported video.</p>
+  </div>
+</div>
+
+<a id="download" style="display:none"></a><canvas id="work" style="display:none"></canvas>
+<script>
+let clips=[]; let currentPick='video';
+function toggleDrawer(){document.getElementById('drawer').classList.toggle('open')}
+function openDrawer(){document.getElementById('drawer').classList.add('open')}
+function openAdd(){document.getElementById('addModal').classList.add('open')}
+function closeAdd(){document.getElementById('addModal').classList.remove('open')}
+function openLT(){document.getElementById('ltModal').classList.add('open')}
+function closeLT(){document.getElementById('ltModal').classList.remove('open'); saveSettings(); updateLive()}
+function clearLT(){['ltName','ltCompany','ltLocation','ltContact','ltMsg'].forEach(id=>document.getElementById(id).value=''); updateLive(); saveSettings()}
+function changeFormat(){let f=document.getElementById('format').value; document.getElementById('preview').classList.toggle('wide', f==='youtube')}
+function pickType(t){currentPick=t; let f=document.getElementById('fileInput'); f.value=''; if(t==='video') f.accept='video/*'; if(t==='image') f.accept='image/*'; if(t==='audio') f.accept='audio/*'; closeAdd(); setTimeout(()=>f.click(),150)}
+document.getElementById('fileInput').onchange=e=>{
+  for(let f of e.target.files){ let type=currentPick; if(f.type.startsWith('video')) type='video'; if(f.type.startsWith('image')) type='image'; if(f.type.startsWith('audio')) type='audio'; clips.push({file:f,url:URL.createObjectURL(f),type}); }
+  renderTimeline(); setStatus(clips.length+' files added. Open drawer and tap START JOB.');
+  let first=clips.find(c=>c.type!=='audio'); if(first){let p=document.getElementById('preview'); p.src=first.url; p.muted=!document.getElementById('previewAudioOn').checked; p.play().catch(()=>{})}
+  openDrawer();
+};
+function applyPreviewAudio(){let p=document.getElementById('preview'); p.muted=!document.getElementById('previewAudioOn').checked}
+function renderTimeline(){let t=document.getElementById('timeline'); t.innerHTML=''; clips.forEach((c,i)=>{let d=document.createElement('div'); d.className='clip'+(c.type==='audio'?' audio':''); d.innerHTML=(c.type==='video'?'🎬 VIDEO':c.type==='image'?'🖼️ PICTURE':'🎵 AUDIO')+'<br>'+(c.file.name||'clip').slice(0,18)+'<br><small>Tap to remove</small>'; d.onclick=()=>{if(confirm('Remove this?')){clips.splice(i,1);renderTimeline()}}; t.appendChild(d)})}
+function setStatus(m){document.getElementById('status').innerText=m}
+function setBar(p){document.getElementById('bar').style.width=p+'%'}
+function getLT(){return {show:document.getElementById('ltShow').checked,name:document.getElementById('ltName').value||'',company:document.getElementById('ltCompany').value||'',loc:document.getElementById('ltLocation').value||'',contact:document.getElementById('ltContact').value||'',msg:document.getElementById('ltMsg').value||'',style:document.getElementById('ltStyle').value}}
+function updateLive(){let lt=getLT(); let el=document.getElementById('liveLT'); el.style.display=lt.show?'block':'none'; document.getElementById('ltLiveName').innerText=lt.name||'Your Name'; document.getElementById('ltLiveSub').innerText=(lt.company?lt.company+' • ':'')+(lt.loc||''); document.getElementById('ltLiveMeta').innerText='📞 '+(lt.contact||'')+' • '+(lt.msg||''); document.getElementById('badgeYT').style.display=document.getElementById('showYT').checked?'block':'none'; document.getElementById('badgeTT').style.display=document.getElementById('showTT').checked?'block':'none'}
+function saveSettings(){try{let d={lt:getLT(),yt:document.getElementById('ytName').value,tt:document.getElementById('ttName').value,wm:document.getElementById('watermark').value}; localStorage.setItem('alummah',JSON.stringify(d))}catch(e){}}
+function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); if(!d) return; if(d.lt){document.getElementById('ltName').value=d.lt.name; document.getElementById('ltCompany').value=d.lt.company; document.getElementById('ltLocation').value=d.lt.loc; document.getElementById('ltContact').value=d.lt.contact; document.getElementById('ltMsg').value=d.lt.msg; document.getElementById('ltStyle').value=d.lt.style; document.getElementById('ltShow').checked=d.lt.show} if(d.yt) document.getElementById('ytName').value=d.yt; if(d.tt) document.getElementById('ttName').value=d.tt; if(d.wm) document.getElementById('watermark').value=d.wm}catch(e){}}
+loadSettings(); updateLive();
+
+async function render(){
+  if(!clips.length){alert('Add media first');return}
+  if(!window.MediaRecorder){alert('MediaRecorder not supported');return}
+  try{
+    setStatus('Starting... please wait, do not close app');
+    let format=document.getElementById('format').value;
+    let W=format==='tiktok'?720:1280, H=format==='tiktok'?1280:720;
+    let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
+    let ctx=canvas.getContext('2d');
+    let stream=canvas.captureStream(30);
+    let audioEls=[]; let trimSec=parseInt(document.getElementById('trimSec').value)||10;
+    let filter=document.getElementById('filter').value;
+    let text=document.getElementById('textOverlay').value;
+    let wm=document.getElementById('watermark').value||'Al Ummah';
+    let lt=getLT(); let showYT=document.getElementById('showYT').checked; let showTT=document.getElementById('showTT').checked;
+    let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
+    let videoAudioOn=document.getElementById('videoAudioOn').checked;
+    let musicAudioOn=document.getElementById('musicAudioOn').checked;
+    let ltTime=document.getElementById('ltTime').value;
+    if(musicAudioOn){ for(let c of clips){ if(c.type==='audio'){ let a=document.createElement('audio'); a.src=c.url; audioEls.push(a); if(a.captureStream){ let s=a.captureStream(); let tr=s.getAudioTracks(); if(tr.length) stream.addTrack(tr[0]); } } } }
+    let mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+    let chunks=[]; let rec=new MediaRecorder(stream,{mimeType:mime||undefined, videoBitsPerSecond:2500000});
+    rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data)};
+    let done=new Promise((res,rej)=>{rec.onstop=res; rec.onerror=e=>rej(e)});
+    rec.start(500);
+    for(let a of audioEls){ try{await a.play()}catch(e){} }
+    let totalTime=0; let globalStart=performance.now();
+    for(let ci=0; ci<clips.length; ci++){
+      let c=clips[ci]; if(c.type==='audio') continue;
+      let durMs=Math.min(trimSec*1000,10000);
+      if(c.type==='image'){
+        let img=new Image(); img.src=c.url; await new Promise(r=>{img.onload=r; img.onerror=r});
+        let start=performance.now();
+        while(performance.now()-start<durMs){
+          ctx.filter=filter; drawCover(ctx,img,W,H); ctx.filter='none';
+          let elapsed=performance.now()-globalStart;
+          drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,10000);
+          setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
+          await new Promise(r=>setTimeout(r,33));
+        }
+        totalTime+=durMs;
+      } else if(c.type==='video'){
+        let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=!videoAudioOn;
+        if(videoAudioOn && v.captureStream){ try{ let vs=v.captureStream(); let tr=vs.getAudioTracks(); if(tr.length) stream.addTrack(tr[0]); }catch(e){} }
+        await v.play().catch(()=>{});
+        let start=performance.now(); let vidDur=Math.min((v.duration||5)*1000,durMs);
+        while(performance.now()-start<vidDur && !v.ended){
+          ctx.filter=filter; drawCover(ctx,v,W,H); ctx.filter='none';
+          let elapsed=performance.now()-globalStart;
+          drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,10000);
+          setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
+          await new Promise(r=>setTimeout(r,33));
+        }
+        try{v.pause()}catch(e){}
+      }
+      setStatus('Rendered '+(ci+1)+'/'+clips.length+' clips...');
+    }
+    for(let a of audioEls){ try{a.pause()}catch(e){} }
+    await new Promise(r=>setTimeout(r,300));
+    if(rec.state!=='inactive') rec.stop(); await done;
+    if(!chunks.length) throw new Error('No video data - 0 bytes');
+    let blob=new Blob(chunks,{type:mime||'video/webm'}); let url=URL.createObjectURL(blob);
+    let a=document.getElementById('download'); a.href=url; a.download='al-ummah-'+Date.now()+'.webm'; a.click();
+    setStatus('✅ DONE! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. Check Downloads.'); setBar(100); document.getElementById('preview').src=url;
+  }catch(err){ setStatus('❌ ERROR: '+err.message); alert('Error: '+err.message); }
+}
+function drawCover(ctx,src,W,H){ let sw=src.videoWidth||src.naturalWidth||src.width, sh=src.videoHeight||src.naturalHeight||src.height; if(!sw||!sh){ctx.drawImage(src,0,0,W,H); return} let scale=Math.max(W/sw,H/sh); let nw=sw*scale, nh=sh*scale; ctx.drawImage(src,(W-nw)/2,(H-nh)/2,nw,nh) }
+function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalEst){
+  if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W,78); ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,50); }
+  let y=110; if(text) y=130;
+  if(showYT){ drawPill(ctx,20,y,W,ytName,'▶ SUBSCRIBE','#FF0000'); y+=72 }
+  if(showTT){ drawPill(ctx,20,y,W,ttName,'♪ FOLLOW','#000000'); }
+  ctx.font='bold 18px sans-serif'; ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.textAlign='center'; ctx.fillText(wm,W/2,H-14);
+  let showLT=lt.show;
+  if(ltTime==='first5' && elapsed>5000) showLT=false;
+  if(ltTime==='last5' && elapsed<totalEst-5000) showLT=false;
+  if(showLT && (lt.name||lt.company||lt.msg)){
+    let boxH=210; let boxY=H-boxH-30; let pad=28;
+    let color='#0B6E4F'; if(lt.style==='gold') color='#EAB308'; if(lt.style==='white') color='#FFFFFF';
+    ctx.fillStyle='rgba(0,0,0,0.78)'; roundRect(ctx,18,boxY,W-36,boxH,18); ctx.fill();
+    ctx.fillStyle=color; ctx.fillRect(18,boxY,10,boxH);
+    ctx.textAlign='left';
+    ctx.fillStyle='#fff'; ctx.font='900 44px sans-serif'; ctx.fillText(lt.name||'',pad+16,boxY+58);
+    ctx.fillStyle='#E5E7EB'; ctx.font='700 26px sans-serif'; let line2=(lt.company||''); if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc; ctx.fillText(line2,pad+16,boxY+102);
+    ctx.fillStyle='#D1D5DB'; ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; ctx.fillText(line3,pad+16,boxY+148);
+    ctx.fillStyle=color; ctx.fillRect(pad+16,boxY+168,W-36-pad*2-16,4);
+  }
+}
+function drawPill(ctx,x,y,W,label,btnText,btnColor){
+  ctx.fillStyle='rgba(0,0,0,0.72)'; roundRect(ctx,x,y,340,58,28); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='700 22px sans-serif'; ctx.textAlign='left'; ctx.fillText(label,x+16,y+37);
+  ctx.fillStyle=btnColor; roundRect(ctx,x+200,y+10,122,38,19); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.font='800 18px sans-serif'; ctx.textAlign='center'; ctx.fillText(btnText,x+261,y+35);
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath()}
+</script>
+</body></html>
