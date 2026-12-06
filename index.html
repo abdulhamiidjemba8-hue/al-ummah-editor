@@ -294,6 +294,35 @@ async function render(){
 
     let blob, url, fileName;
     if(useMp4){
+      // --- PIECE 3: Add sound to MP4 ---
+      if(hasAudio && audioEncoder){
+        setStatus('Adding sound to MP4... 3/3');
+        let buf = masterAudio.buffer;
+        let sr = 44100;
+        let frameSize = 1024;
+        let totalFrames = Math.ceil(buf.length / frameSize);
+        for(let f=0; f<totalFrames; f++){
+          let start = f*frameSize;
+          let len = Math.min(frameSize, buf.length - start);
+          if(len<=0) break;
+          let interleaved = new Float32Array(len*2);
+          let chL = buf.getChannelData(0), chR = buf.getChannelData(1);
+          for(let n=0;n<len;n++){ interleaved[n*2]=chL[start+n]; interleaved[n*2+1]=chR[start+n]; }
+          let ad = new AudioData({
+            format:'f32-planar',
+            sampleRate:sr,
+            numberOfFrames:len,
+            numberOfChannels:2,
+            timestamp: Math.floor((start/sr)*1000000),
+            data: interleaved,
+            allocationSize: interleaved.byteLength
+          });
+          try{ audioEncoder.encode(ad); }catch(e){}
+          ad.close();
+          if(f % 50 === 0) await new Promise(r=>setTimeout(r,0));
+        }
+        await audioEncoder.flush();
+      }
       await videoEncoder.flush();
       muxer.finalize();
       let buf = muxer.target.buffer;
