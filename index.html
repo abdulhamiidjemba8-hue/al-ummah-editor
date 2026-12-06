@@ -131,6 +131,58 @@ function updateLive(){let lt=getLT(); let el=document.getElementById('liveLT'); 
 function saveSettings(){try{let d={lt:getLT(),yt:document.getElementById('ytName').value,tt:document.getElementById('ttName').value,wm:document.getElementById('watermark').value}; localStorage.setItem('alummah',JSON.stringify(d))}catch(e){}}
 function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); if(!d) return; if(d.lt){document.getElementById('ltName').value=d.lt.name; document.getElementById('ltCompany').value=d.lt.company; document.getElementById('ltLocation').value=d.lt.loc; document.getElementById('ltContact').value=d.lt.contact; document.getElementById('ltMsg').value=d.lt.msg; document.getElementById('ltStyle').value=d.lt.style; document.getElementById('ltShow').checked=d.lt.show} if(d.yt) document.getElementById('ytName').value=d.yt; if(d.tt) document.getElementById('ttName').value=d.tt; if(d.wm) document.getElementById('watermark').value=d.wm}catch(e){}}
 loadSettings(); updateLive();
+// --- PIECE 1: SOUND HELPER ---
+async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn){
+  try{
+    let AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC || !window.AudioEncoder) return null;
+    let ctx = new AC(); let sr = 44100;
+    let totalSec = 0; let perClip = [];
+    for(let c of visualClips){ let d = Math.min(trimSec, 10); perClip.push(d); totalSec += d; }
+    if(totalSec <= 0) return null;
+    let master = ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
+    let L = master.getChannelData(0), R = master.getChannelData(1);
+    let offsetSec = 0;
+    for(let i=0;i<visualClips.length;i++){
+      let c = visualClips[i]; let dur = perClip[i];
+      if(c.type==='video' && videoAudioOn){
+        try{
+          let ab = await (await fetch(c.url)).arrayBuffer();
+          let buf = await ctx.decodeAudioData(ab.slice(0));
+          let len = Math.min(buf.length, Math.floor(dur*sr));
+          for(let ch=0; ch<2; ch++){
+            let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
+            let dst = ch===0?L:R; let start = Math.floor(offsetSec*sr);
+            for(let n=0;n<len;n++){ if(start+n < dst.length) dst[start+n] += src[n]*0.9; }
+          }
+        }catch(e){}
+      }
+      offsetSec += dur;
+    }
+    if(musicAudioOn){
+      for(let mc of clips.filter(x=>x.type==='audio')){
+        try{
+          let ab = await (await fetch(mc.url)).arrayBuffer();
+          let buf = await ctx.decodeAudioData(ab.slice(0));
+          let pos = 0;
+          while(pos < L.length){
+            for(let ch=0; ch<2; ch++){
+              let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
+              let dst = ch===0?L:R;
+              for(let n=0; n<src.length && pos+n < dst.length; n++){ dst[pos+n] += src[n]*0.6; }
+            }
+            pos += buf.length; if(buf.length===0) break;
+          }
+        }catch(e){}
+      }
+    }
+    let peak = 0.01;
+    for(let n=0;n<L.length;n++){ peak = Math.max(peak, Math.abs(L[n]), Math.abs(R[n])); }
+    if(peak > 1){ let g = 0.95/peak; for(let n=0;n<L.length;n++){ L[n]*=g; R[n]*=g; } }
+    try{ await ctx.close(); }catch(e){}
+    return { buffer: master, sampleRate: sr };
+  }catch(e){ return null; }
+}
 
 async function render(){
   if(!clips.length){alert('Add media first');return}
@@ -151,25 +203,39 @@ async function render(){
     let ltTime=document.getElementById('ltTime').value;
 
     // --- MP4 MUXER - plays everywhere ---
+    let visualClips = clips.filter(c=>c.type!=='audio');
+    setStatus('Preparing sound... 1/3');
+    let masterAudio = await buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn);
+    let hasAudio = !!(masterAudio && masterAudio.buffer);
     let muxer = null;
     let videoEncoder = null;
+    let audioEncoder = null;
     let useMp4 = (window.Mp4Muxer && window.VideoEncoder);
     let chunks = [];
     let rec = null;
     let stream = null;
 
     if(useMp4){
-      muxer = new window.Mp4Muxer.Muxer({
+      let muxOpts = {
         target: new window.Mp4Muxer.ArrayBufferTarget(),
-       video: { codec: 'avc', width: W, height: H },
+        video: { codec: 'avc', width: W, height: H },
         fastStart: 'in-memory',
         firstTimestampBehavior: 'offset'
-      });
+      };
+      if(hasAudio){ muxOpts.audio = { codec:'aac', sampleRate:44100, numberOfChannels:2 }; }
+      muxer = new window.Mp4Muxer.Muxer(muxOpts);
       videoEncoder = new VideoEncoder({
         output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
         error: e => console.log(e)
       });
       await videoEncoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 2500000, framerate: 30 });
+      if(hasAudio && window.AudioEncoder){
+        audioEncoder = new AudioEncoder({
+          output: (chunk,meta)=>muxer.addAudioChunk(chunk,meta),
+          error: e=>console.log(e)
+        });
+        await audioEncoder.configure({ codec:'mp4a.40.2', sampleRate:44100, numberOfChannels:2, bitrate:128000 });
+      }
     } else {
       // Fallback - old way if MP4 lib fails to load (no internet)
       stream = canvas.captureStream(30);
