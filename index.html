@@ -277,7 +277,7 @@ async function render(){
         }
         totalTime+=durMs;
       } else if(c.type==='video'){
-        let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=!videoAudioOn;
+        let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true;
         await v.play().catch(()=>{});
         let start=performance.now(); let vidDur=Math.min((v.duration||5)*1000,durMs);
         while(performance.now()-start<vidDur && !v.ended){
