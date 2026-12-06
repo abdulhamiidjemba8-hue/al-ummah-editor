@@ -190,6 +190,12 @@ async function render(){
     if(rec.state!=='inactive') rec.stop(); await done;
     if(!chunks.length) throw new Error('No video data - 0 bytes');
     let blob=new Blob(chunks,{type:mime||'video/webm'}); let url=URL.createObjectURL(blob);
+    // Send to Android for auto-save
+try{
+  let reader=new FileReader();
+  reader.onloadend=function(){ if(window.Android && window.Android.saveVideo){ window.Android.saveVideo(reader.result, 'al-ummah-'+Date.now()+'.webm'); } };
+  reader.readAsDataURL(blob);
+}catch(e){}
     // --- FIXED AUTO DOWNLOAD ---
 let fileName='al-ummah-'+Date.now()+'.webm';
 let a=document.getElementById('download');
