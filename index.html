@@ -245,15 +245,7 @@ async function render(){
       rec.start(500);
     }
 
-    // --- AUDIO ---
-    let audioEls=[];
-    let audioCtx=null, audioDest=null;
-    if(musicAudioOn){
-      for(let c of clips){ if(c.type==='audio'){ let a=document.createElement('audio'); a.src=c.url; audioEls.push(a); } }
-      // For MP4 we still play audio in background, video track is separate
-      for(let a of audioEls){ try{await a.play()}catch(e){} }
-    }
-
+        // --- AUDIO now handled by buildMasterAudio in Piece 1 ---
     let totalTime=0; let globalStart=performance.now();
     let frameCount=0;
 
@@ -270,8 +262,8 @@ async function render(){
       await new Promise(r=>setTimeout(r,33));
     }
 
-    for(let ci=0; ci<clips.length; ci++){
-      let c=clips[ci]; if(c.type==='audio') continue;
+    for(let ci=0; ci<visualClips.length; ci++){
+      let c=visualClips[ci];
       let durMs=Math.min(trimSec*1000,10000);
       if(c.type==='image'){
         let img=new Image(); img.src=c.url; await new Promise(r=>{img.onload=r; img.onerror=r});
@@ -299,8 +291,6 @@ async function render(){
       }
       setStatus('Rendered '+(ci+1)+'/'+clips.length+' clips...');
     }
-
-    for(let a of audioEls){ try{a.pause()}catch(e){} }
 
     let blob, url, fileName;
     if(useMp4){
