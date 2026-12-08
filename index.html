@@ -155,7 +155,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
           for(let ch=0; ch<2; ch++){
             let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
             let dst = ch===0?L:R; let start = Math.floor(offsetSec*sr);
-            for(let n=0;n<len;n++){ if(start+n < dst.length) dst[start+n] += src[n]*0.9; }
+           for(let n=0;n<len;n++){ if(start+n < dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; if(n>len-fadeLen) fade=Math.max(0,(len-n)/fadeLen); dst[start+n] += src[n]*0.9*fade; } }
           }
         }catch(e){}
       }
@@ -171,7 +171,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
             for(let ch=0; ch<2; ch++){
               let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
               let dst = ch===0?L:R;
-              for(let n=0; n<src.length && pos+n < dst.length; n++){ dst[pos+n] += src[n]*0.6; }
+              for(let n=0; n<src.length && pos+n < dst.length; n++){ let fade=1; let fadeLen=Math.floor(0.4*sr); let total=dst.length; if(pos+n<fadeLen) fade=(pos+n)/fadeLen; if(pos+n>total-fadeLen) fade=Math.max(0,(total-(pos+n))/fadeLen); dst[pos+n] += src[n]*0.6*fade; }
             }
             pos += buf.length; if(buf.length===0) break;
           }
@@ -181,6 +181,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
     let peak = 0.01;
     for(let n=0;n<L.length;n++){ peak = Math.max(peak, Math.abs(L[n]), Math.abs(R[n])); }
     if(peak > 1){ let g = 0.95/peak; for(let n=0;n<L.length;n++){ L[n]*=g; R[n]*=g; } }
+    applyAudioFade(master, sr);
     try{ await ctx.close(); }catch(e){}
     return { buffer: master, sampleRate: sr };
   }catch(e){ return null; }
@@ -198,6 +199,23 @@ async function getRealDur(c){
     let v=document.createElement('video'); v.src=c.url; v.preload='metadata';
     v.onloadedmetadata=()=>res(v.duration||5); v.onerror=()=>res(5);
   });
+}
+let prevCanvas=null, prevCtx=null;
+function getFade(elapsed, durMs, totalElapsed, totalDurMs){
+  // Video fade: first 0.4s in, last 0.4s out
+  let f=1;
+  if(totalElapsed < 400) f = totalElapsed/400;
+  if(totalElapsed > totalDurMs-400) f = Math.max(0,(totalDurMs-totalElapsed)/400);
+  return f;
+}
+function applyAudioFade(buf, sr){
+  // Fade first 0.4s and last 0.4s of whole audio
+  let fadeLen = Math.floor(0.4*sr);
+  for(let ch=0; ch<2; ch++){
+    let d = buf.getChannelData(ch);
+    for(let n=0;n<fadeLen && n<d.length;n++){ d[n] *= n/fadeLen; }
+    for(let n=0;n<fadeLen && n<d.length;n++){ let i=d.length-1-n; d[i] *= n/fadeLen; }
+  }
 }
 async function render(){
   if(!clips.length){alert('Add media first');return}
@@ -285,26 +303,50 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
       if(c.type==='image'){
         let img=new Image(); img.src=c.url; await new Promise(r=>{img.onload=r; img.onerror=r});
         let start=performance.now();
-        while(performance.now()-start<durMs){
-          ctx.filter=filter; drawCover(ctx,img,W,H); ctx.filter='none';
-          let elapsed=performance.now()-globalStart;
-          drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
+       while(performance.now()-start<durMs){
+  let inClip=performance.now()-start;
+  ctx.filter=filter;
+  // TRANSITION: first 500ms crossfade from previous clip
+  if(ci>0 && prevCanvas && inClip<500){
+    ctx.globalAlpha=1; ctx.drawImage(prevCanvas,0,0);
+    ctx.globalAlpha=inClip/500; drawCover(ctx,img,W,H);
+    ctx.globalAlpha=1;
+  } else { drawCover(ctx,img,W,H); }
+  ctx.filter='none';
+  let elapsed=performance.now()-globalStart;
+  drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
+  // VIDEO FADE IN / OUT - soft black
+  let vf=getFade(elapsed,durMs,elapsed,totalDurMs);
+  if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
           setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
           await pushFrame();
         }
         totalTime+=durMs;
+        if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); }
+prevCtx.drawImage(canvas,0,0);
       } else if(c.type==='video'){
         let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true;
         await v.play().catch(()=>{});
         let start=performance.now(); let vidDur=(v.duration||c._dur||5)*1000;
         while(performance.now()-start<vidDur && !v.ended){
-          ctx.filter=filter; drawCover(ctx,v,W,H); ctx.filter='none';
-          let elapsed=performance.now()-globalStart;
-         drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
+  let inClip=performance.now()-start;
+  ctx.filter=filter;
+  if(ci>0 && prevCanvas && inClip<500){
+    ctx.globalAlpha=1; ctx.drawImage(prevCanvas,0,0);
+    ctx.globalAlpha=inClip/500; drawCover(ctx,v,W,H);
+    ctx.globalAlpha=1;
+  } else { drawCover(ctx,v,W,H); }
+  ctx.filter='none';
+  let elapsed=performance.now()-globalStart;
+  drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
+  let vf=getFade(elapsed,vidDur,elapsed,totalDurMs);
+  if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
           setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
           await pushFrame();
         }
         try{v.pause()}catch(e){}
+  if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); }
+prevCtx.drawImage(canvas,0,0);
       }
       setStatus('Rendered '+(ci+1)+'/'+clips.length+' clips...');
     }
