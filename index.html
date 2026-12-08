@@ -56,6 +56,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <div id="stage">
   <video id="preview" controls playsinline></video>
   <div id="liveLT"><div class="box"><div class="name" id="ltLiveName">Your Name</div><div class="sub" id="ltLiveSub">Company • Location</div><div class="meta" id="ltLiveMeta">📞 Contact • Message</div></div></div>
+  <div id="previewLogo" style="position:absolute;top:40px;right:10px;background:#fff;color:#0B6E4F;border-radius:12px;padding:6px 8px;text-align:center;font-size:10px;font-weight:900;line-height:1.3;z-index:10;display:none">🕌<br>AL.UMMAH ISLAMIC DAAWA<br>ASSOCIATION UGANDA 🇺🇬</div>
   <button id="muteVideoBtn" onclick="toggleMuteVideo()" style="position:absolute;top:10px;left:10px;width:auto;padding:7px 10px;border-radius:999px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;font-weight:800;z-index:10">🔊 Video Sound: ON</button>
   <div id="liveBadge"><span class="pill yt" id="badgeYT">▶ Subscribe</span><span class="pill tt" id="badgeTT">♪ Follow</span></div>
 </div>
@@ -136,6 +137,7 @@ function updateLive(){let lt=getLT(); let el=document.getElementById('liveLT'); 
 function saveSettings(){try{let d={lt:getLT(),yt:document.getElementById('ytName').value,tt:document.getElementById('ttName').value,wm:document.getElementById('watermark').value}; localStorage.setItem('alummah',JSON.stringify(d))}catch(e){}}
 function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); if(!d) return; if(d.lt){document.getElementById('ltName').value=d.lt.name; document.getElementById('ltCompany').value=d.lt.company; document.getElementById('ltLocation').value=d.lt.loc; document.getElementById('ltContact').value=d.lt.contact; document.getElementById('ltMsg').value=d.lt.msg; document.getElementById('ltStyle').value=d.lt.style; document.getElementById('ltShow').checked=d.lt.show} if(d.yt) document.getElementById('ytName').value=d.yt; if(d.tt) document.getElementById('ttName').value=d.tt; if(d.wm) document.getElementById('watermark').value=d.wm}catch(e){}}
 loadSettings(); updateLive();
+document.getElementById('previewLogo').style.display='block';
 // --- PIECE 1: SOUND HELPER ---
 async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn){
   // AUTO-MUTE: if other audio exists, mute video sound
@@ -204,7 +206,7 @@ if(bgOn){
 document.getElementById('logoInput').onchange=e=>{
   let f=e.target.files[0]; if(!f) return;
   let img=new Image(); img.src=URL.createObjectURL(f);
-  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅');};
+  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅'); document.getElementById('previewLogo').style.display='block';};
 };
 async function getRealDur(c){
   if(c.type==='image') return (parseInt(document.getElementById('trimSec').value)||5);
@@ -260,7 +262,7 @@ function updateMuteBtn(){
   let on=document.getElementById('videoAudioOn').checked;
   let b=document.getElementById('muteVideoBtn');
   if(b) b.innerText = on ? '🔊 Video Sound: ON' : '🔇 Video Sound: MUTED';
-  let p=document.getElementById('preview'); if(p) p.muted = !on && !document.getElementById('previewAudioOn').checked ? true : !document.getElementById('previewAudioOn').checked;
+  let p=document.getElementById('preview'); if(p) p.muted = !document.getElementById('previewAudioOn').checked || !on;
 }
 async function render(){
   if(!clips.length){alert('Add media first');return}
@@ -484,7 +486,7 @@ function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,t
   ctx.fillText('AL.UMMAH ISLAMIC DAAWA',lx+98,ly+62);
   ctx.fillText('ASSOCIATION UGANDA 🇺🇬',lx+98,ly+78);
   ctx.restore();
-  if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W,78); ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,50); }
+  if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W-220,78); ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,50); }
   let y=110; if(text) y=130;
   if(showYT){ drawPill(ctx,20,y,W,ytName,'▶ SUBSCRIBE','#FF0000'); y+=72 }
   if(showTT){ drawPill(ctx,20,y,W,ttName,'♪ FOLLOW','#000000'); }
