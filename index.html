@@ -56,6 +56,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <div id="stage">
   <video id="preview" controls playsinline></video>
   <div id="liveLT"><div class="box"><div class="name" id="ltLiveName">Your Name</div><div class="sub" id="ltLiveSub">Company • Location</div><div class="meta" id="ltLiveMeta">📞 Contact • Message</div></div></div>
+  <button id="muteVideoBtn" onclick="toggleMuteVideo()" style="position:absolute;top:10px;left:10px;width:auto;padding:7px 10px;border-radius:999px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;font-weight:800;z-index:10">🔊 Video Sound: ON</button>
   <div id="liveBadge"><span class="pill yt" id="badgeYT">▶ Subscribe</span><span class="pill tt" id="badgeTT">♪ Follow</span></div>
 </div>
 <div id="status">Ready. Tap ADD to choose Video / Picture / Audio.</div>
@@ -95,6 +96,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <label>Logo Text Below Logo</label><input id="logoText" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬">
     <div class="toggle"><div><b>🔊 Video Sound - ON / OFF</b><br><span>Original sound from added video</span></div><input type="checkbox" id="videoAudioOn" class="switch" checked></div>
     <div class="toggle"><div><b>🕌 Islamic Background - Very Low</b><br><span>Soft calm background, fits every video</span></div><input type="checkbox" id="islamicBgOn" class="switch" checked></div>
+    <div class="toggle"><div><b>🔇 Auto-Mute Video if Other Audio Exists</b><br><span>Music / Islamic BG on = video sound off</span></div><input type="checkbox" id="autoMuteVideo" class="switch" checked></div>
     <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch" checked></div>
     <div class="toggle"><div><b>🔊 Preview Sound</b><br><span>Sound while you watch preview</span></div><input type="checkbox" id="previewAudioOn" class="switch" checked onchange="applyPreviewAudio()"></div>
     <div class="toggle"><div><b>▶ YouTube Subscribe Button</b><br><span>Auto shows Subscribe</span></div><input type="checkbox" id="showYT" class="switch" checked onchange="updateLive()"></div>
@@ -136,6 +138,10 @@ function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); i
 loadSettings(); updateLive();
 // --- PIECE 1: SOUND HELPER ---
 async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn){
+  // AUTO-MUTE: if other audio exists, mute video sound
+  let autoMute = document.getElementById('autoMuteVideo') ? document.getElementById('autoMuteVideo').checked : true;
+  let hasOtherAudio = (musicAudioOn && clips.some(x=>x.type==='audio')) || (document.getElementById('islamicBgOn') && document.getElementById('islamicBgOn').checked);
+  if(autoMute && hasOtherAudio){ videoAudioOn = false; }
   try{
     let AC = window.AudioContext || window.webkitAudioContext;
     if(!AC || !window.AudioEncoder) return null;
@@ -244,6 +250,17 @@ function buildIslamicBg(totalSec, sr){
     buf[n]=v*0.04*swell; // 0.05 = VERY LOW
   }
   return buf;
+}
+function toggleMuteVideo(){
+  let c=document.getElementById('videoAudioOn');
+  c.checked=!c.checked;
+  updateMuteBtn();
+}
+function updateMuteBtn(){
+  let on=document.getElementById('videoAudioOn').checked;
+  let b=document.getElementById('muteVideoBtn');
+  if(b) b.innerText = on ? '🔊 Video Sound: ON' : '🔇 Video Sound: MUTED';
+  let p=document.getElementById('preview'); if(p) p.muted = !on && !document.getElementById('previewAudioOn').checked ? true : !document.getElementById('previewAudioOn').checked;
 }
 async function render(){
   if(!clips.length){alert('Add media first');return}
