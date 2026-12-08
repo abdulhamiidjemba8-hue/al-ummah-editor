@@ -91,6 +91,8 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <div class="row"><div><label>Format</label><select id="format" onchange="changeFormat()"><option value="tiktok">TikTok 9:16</option><option value="youtube">YouTube 16:9</option></select></div><div><label>Filter</label><select id="filter"><option value="none">No Filter</option><option value="grayscale(1)">Black & White</option><option value="sepia(0.6)">Sepia</option><option value="contrast(1.3) saturate(1.4)">Vivid</option><option value="brightness(1.2)">Bright</option></select></div></div>
     <label>Text on Video - Top Title</label><input id="textOverlay" placeholder="e.g. NEW VIDEO TODAY">
     <label>Watermark</label><input id="watermark" value="Al Ummah">
+    <label>Logo - Top Right Corner</label><input type="file" id="logoInput" accept="image/*">
+<label>Logo Text Below Logo</label><input id="logoText" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬">
     <div class="toggle"><div><b>🔊 Video Sound - ON / OFF</b><br><span>Original sound from added video</span></div><input type="checkbox" id="videoAudioOn" class="switch" checked></div>
     <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch" checked></div>
     <div class="toggle"><div><b>🔊 Preview Sound</b><br><span>Sound while you watch preview</span></div><input type="checkbox" id="previewAudioOn" class="switch" checked onchange="applyPreviewAudio()"></div>
@@ -98,7 +100,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <label>Your YouTube Channel Name</label><input id="ytName" value="@AlUmmah" oninput="updateLive()">
     <div class="toggle"><div><b>♪ TikTok Follow Button</b><br><span>Auto shows Follow</span></div><input type="checkbox" id="showTT" class="switch" checked onchange="updateLive()"></div>
     <label>Your TikTok @ Name</label><input id="ttName" value="@alummah" oninput="updateLive()">
-    <div class="row"><div><label>Max Seconds Per Clip</label><input type="number" id="trimSec" value="10" min="1" max="30"></div><div><label>Lower Third Time</label><select id="ltTime"><option value="all">Show Whole Video</option><option value="first5">First 5 Sec Only</option><option value="last5">Last 5 Sec Only</option></select></div></div>
+    <div class="row"><div><label>Picture Seconds - Video = Full Length</label><input type="number" id="trimSec" value="5" min="1" max="9999"></div><div><label>Lower Third Time</label><select id="ltTime"><option value="all">Show Whole Video</option><option value="first5">First 5 Sec Only</option><option value="last5">Last 5 Sec Only</option></select></div></div>
     <div class="row" style="margin-top:14px"><button class="primary" onclick="render()">▶ START JOB - EXPORT VIDEO</button><button class="danger" onclick="clips=[];renderTimeline();setStatus('Cleared')">🗑 CLEAR</button></div>
     <p style="text-align:center;color:#9CA3AF;font-size:12px">Lower Third, Subscribe & Follow will be burned into exported video.</p>
   </div>
@@ -138,7 +140,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
     if(!AC || !window.AudioEncoder) return null;
     let ctx = new AC(); let sr = 44100;
     let totalSec = 0; let perClip = [];
-    for(let c of visualClips){ let d = Math.min(trimSec, 10); perClip.push(d); totalSec += d; }
+    for(let c of visualClips){ let d = c._dur || trimSec; perClip.push(d); totalSec += d; }
     if(totalSec <= 0) return null;
     let master = ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
     let L = master.getChannelData(0), R = master.getChannelData(1);
@@ -184,6 +186,19 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
   }catch(e){ return null; }
 }
 
+  let logoImg=null;
+document.getElementById('logoInput').onchange=e=>{
+  let f=e.target.files[0]; if(!f) return;
+  let img=new Image(); img.src=URL.createObjectURL(f);
+  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅');};
+};
+async function getRealDur(c){
+  if(c.type==='image') return (parseInt(document.getElementById('trimSec').value)||5);
+  return new Promise(res=>{
+    let v=document.createElement('video'); v.src=c.url; v.preload='metadata';
+    v.onloadedmetadata=()=>res(v.duration||5); v.onerror=()=>res(5);
+  });
+}
 async function render(){
   if(!clips.length){alert('Add media first');return}
   try{
@@ -192,7 +207,7 @@ async function render(){
     let W=format==='tiktok'?720:1280, H=format==='tiktok'?1280:720;
     let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
     let ctx=canvas.getContext('2d');
-    let trimSec=parseInt(document.getElementById('trimSec').value)||10;
+    let trimSec=parseInt(document.getElementById('trimSec').value)||5;
     let filter=document.getElementById('filter').value;
     let text=document.getElementById('textOverlay').value;
     let wm=document.getElementById('watermark').value||'Al Ummah';
@@ -203,7 +218,9 @@ async function render(){
     let ltTime=document.getElementById('ltTime').value;
 
     // --- MP4 MUXER - plays everywhere ---
-    let visualClips = clips.filter(c=>c.type!=='audio');
+   let visualClips = clips.filter(c=>c.type!=='audio');
+for(let c of visualClips){ c._dur = await getRealDur(c); }
+let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
     setStatus('Preparing sound... 1/3');
     let masterAudio = await buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn);
     let hasAudio = !!(masterAudio && masterAudio.buffer);
@@ -264,14 +281,14 @@ async function render(){
 
     for(let ci=0; ci<visualClips.length; ci++){
       let c=visualClips[ci];
-      let durMs=Math.min(trimSec*1000,10000);
+     let durMs=c._dur*1000;
       if(c.type==='image'){
         let img=new Image(); img.src=c.url; await new Promise(r=>{img.onload=r; img.onerror=r});
         let start=performance.now();
         while(performance.now()-start<durMs){
           ctx.filter=filter; drawCover(ctx,img,W,H); ctx.filter='none';
           let elapsed=performance.now()-globalStart;
-          drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,10000);
+          drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
           setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
           await pushFrame();
         }
@@ -279,11 +296,11 @@ async function render(){
       } else if(c.type==='video'){
         let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true;
         await v.play().catch(()=>{});
-        let start=performance.now(); let vidDur=Math.min((v.duration||5)*1000,durMs);
+        let start=performance.now(); let vidDur=(v.duration||c._dur||5)*1000;
         while(performance.now()-start<vidDur && !v.ended){
           ctx.filter=filter; drawCover(ctx,v,W,H); ctx.filter='none';
           let elapsed=performance.now()-globalStart;
-          drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,10000);
+         drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
           setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
           await pushFrame();
         }
@@ -363,6 +380,23 @@ allocationSize: planar.byteLength
 }
 function drawCover(ctx,src,W,H){ let sw=src.videoWidth||src.naturalWidth||src.width, sh=src.videoHeight||src.naturalHeight||src.height; if(!sw||!sh){ctx.drawImage(src,0,0,W,H); return} let scale=Math.max(W/sw,H/sh); let nw=sw*scale, nh=sh*scale; ctx.drawImage(src,(W-nw)/2,(H-nh)/2,nw,nh) }
 function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalEst){
+  // --- LOGO TOP-RIGHT + SLIDE-IN ---
+  let logoTxt=document.getElementById('logoText') ? document.getElementById('logoText').value : 'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
+  let slideIn = elapsed < 2000 ? (1 - elapsed/2000) : 0; // 0 = in place, 1 = off-screen right
+  let lx = W - 210 + slideIn * 260; // starts off right, slides to corner
+  let ly = 14;
+  ctx.save();
+  ctx.globalAlpha = elapsed < 2000 ? elapsed/2000 : 1;
+  // White rounded badge
+  ctx.fillStyle='rgba(255,255,255,0.96)'; roundRect(ctx,lx,ly,196,86,14); ctx.fill();
+  // Logo image - circle
+  if(logoImg){ ctx.save(); ctx.beginPath(); ctx.arc(lx+98,ly+26,20,0,0,Math.PI*2); ctx.clip(); ctx.drawImage(logoImg,lx+78,ly+6,40,40); ctx.restore(); }
+  else { ctx.fillStyle='#0B6E4F'; ctx.beginPath(); ctx.arc(lx+98,ly+26,20,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='900 22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🕌',lx+98,ly+34); }
+  // Word below logo - wrapped, 2 lines
+  ctx.fillStyle='#0B6E4F'; ctx.font='900 11px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('AL.UMMAH ISLAMIC DAAWA',lx+98,ly+62);
+  ctx.fillText('ASSOCIATION UGANDA 🇺🇬',lx+98,ly+78);
+  ctx.restore();
   if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W,78); ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,50); }
   let y=110; if(text) y=130;
   if(showYT){ drawPill(ctx,20,y,W,ytName,'▶ SUBSCRIBE','#FF0000'); y+=72 }
