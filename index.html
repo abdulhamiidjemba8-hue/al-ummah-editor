@@ -94,6 +94,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <label>Logo - Top Right Corner</label><input type="file" id="logoInput" accept="image/*">
 <label>Logo Text Below Logo</label><input id="logoText" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬">
     <div class="toggle"><div><b>🔊 Video Sound - ON / OFF</b><br><span>Original sound from added video</span></div><input type="checkbox" id="videoAudioOn" class="switch" checked></div>
+    <div class="toggle"><div><b>🕌 Islamic Background - Very Low</b><br><span>Soft calm background, fits every video</span></div><input type="checkbox" id="islamicBgOn" class="switch" checked></div>
     <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch" checked></div>
     <div class="toggle"><div><b>🔊 Preview Sound</b><br><span>Sound while you watch preview</span></div><input type="checkbox" id="previewAudioOn" class="switch" checked onchange="applyPreviewAudio()"></div>
     <div class="toggle"><div><b>▶ YouTube Subscribe Button</b><br><span>Auto shows Subscribe</span></div><input type="checkbox" id="showYT" class="switch" checked onchange="updateLive()"></div>
@@ -161,6 +162,12 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
       }
       offsetSec += dur;
     }
+    // --- ISLAMIC BACKGROUND - very low, always fits ---
+let bgOn=document.getElementById('islamicBgOn') ? document.getElementById('islamicBgOn').checked : true;
+if(bgOn){
+  let bg = buildIslamicBg(totalSec, sr);
+  for(let n=0;n<L.length;n++){ L[n]+=bg[n]; R[n]+=bg[n]; }
+}
     if(musicAudioOn){
       for(let mc of clips.filter(x=>x.type==='audio')){
         try{
@@ -216,6 +223,27 @@ function applyAudioFade(buf, sr){
     for(let n=0;n<fadeLen && n<d.length;n++){ d[n] *= n/fadeLen; }
     for(let n=0;n<fadeLen && n<d.length;n++){ let i=d.length-1-n; d[i] *= n/fadeLen; }
   }
+}
+function buildIslamicBg(totalSec, sr){
+  // Soft halal ambient - gentle pad, no drums, very low
+  let bufLen = Math.floor(totalSec*sr);
+  let buf = new Float32Array(bufLen);
+  // Calm chords - Am - F - C - G, each 8 sec, slow change
+  let chords = [[110,164.81,220],[87.31,130.81,174.61],[98,146.83,196],[98,123.47,196]];
+  for(let n=0;n<bufLen;n++){
+    let t=n/sr;
+    let ci=Math.floor(t/8)%4;
+    let chord=chords[ci];
+    let v=0;
+    // 3 soft sine notes + slow breathing volume
+    for(let f of chord){ v += Math.sin(2*Math.PI*f*t)*0.33; }
+    // Slow swell - breathes in/out every 8 sec
+    let swell = 0.5 + 0.5*Math.sin(2*Math.PI*t/8 - Math.PI/2);
+    // Very gentle - add tiny shimmer
+    v += Math.sin(2*Math.PI*440*t)*0.02*Math.sin(2*Math.PI*t/16);
+    buf[n]=v*0.04*swell; // 0.05 = VERY LOW
+  }
+  return buf;
 }
 async function render(){
   if(!clips.length){alert('Add media first');return}
