@@ -211,7 +211,7 @@ if(bgOn){
 document.getElementById('logoInput').onchange=e=>{
   let f=e.target.files[0]; if(!f) return;
   let img=new Image(); img.src=URL.createObjectURL(f);
-  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅'); document.getElementById('previewLogo').style.display='block';};
+  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅');let p=document.querySelector('#previewLogo img'); if(p) p.src=img.src; document.getElementById('previewLogo').style.display='block';};
 };
 async function getRealDur(c){
   if(c.type==='image') return (parseInt(document.getElementById('trimSec').value)||5);
