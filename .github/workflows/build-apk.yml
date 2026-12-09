@@ -16,8 +16,9 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true      - run: npm install
-      - run: npx cap add android || true
-      - run: npx cap sync android
+      - run: npm install @capacitor/cli@6 @capacitor/core@6 @capacitor/android@6
+      - run: npx --yes @capacitor/cli@6 cap add android || true
+      - run: npx --yes @capacitor/cli@6 cap sync android
       - name: Apply MainActivity Fix - Download + profile.jpg
         run: |
           cat > android/app/src/main/java/com/alummah/editor/MainActivity.java <<'JAVA'
