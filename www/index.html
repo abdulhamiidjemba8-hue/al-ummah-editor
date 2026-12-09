@@ -233,6 +233,8 @@ function drawLogoOnCanvas(ctx,W,logoText){
 async function render(){
   if(!clips.length){ setStatus('Add a video or picture first'); return; }
   let ov=document.getElementById('exportOverlay'); if(ov){ ov.style.display='flex'; }
+  let pv=document.getElementById('preview'); if(pv){ pv.pause(); pv.src=''; }
+  document.getElementById('drawer').classList.remove('open');
   let visual=clips.filter(c=>c.type!=='audio'); if(!visual.length){ setStatus('Add a video or picture first'); if(ov) ov.style.display='none'; return; }
   setStatus('Preparing...'); setBar(5);
   let trimSec=parseInt(document.getElementById('trimSec').value)||5;
@@ -248,12 +250,12 @@ async function render(){
   let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
   let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
   let masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
-  let stream=canvas.captureStream(30);
+   let stream=canvas.captureStream(24);
   let rec=null; let chunks=[];
   try{
-    rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9', videoBitsPerSecond:2500000});
+    rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8', videoBitsPerSecond:1500000});
     rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
-  }catch(e){ rec=new MediaRecorder(stream,{videoBitsPerSecond:2500000}); rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); }; }
+  }catch(e){ rec=new MediaRecorder(stream,{videoBitsPerSecond:1500000}); rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); }; }
   let audioCtx=null, audioDest=null;
   if(masterAudio){
     try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioDest=audioCtx.createMediaStreamDestination(); let src=audioCtx.createBufferSource(); src.buffer=masterAudio.buffer; src.connect(audioDest); src.start(); let at=audioDest.stream.getAudioTracks()[0]; if(at) stream.addTrack(at); }catch(e){}
@@ -263,24 +265,31 @@ async function render(){
   let startTime=performance.now();
   for(let ci=0;ci<visual.length;ci++){
     let c=visual[ci]; let dur=c._dur||trimSec; let clipStart=visual.slice(0,ci).reduce((a,x)=>a+(x._dur||trimSec),0);
-    if(c.type==='video'){
+       if(c.type==='video'){
       await new Promise((resolve)=>{
         let v=document.createElement('video'); v.src=c.url; v.muted=true; v.playsInline=true; v.preload='auto';
-        v.onloadedmetadata=()=>{ v.currentTime=0; v.play().catch(()=>{}); };
-        let lastDraw=0;
-        let draw=()=>{
-          let elapsed=(performance.now()-startTime)/1000; let inClip=elapsed-clipStart;
-          if(inClip>=dur){ v.pause(); resolve(); return; }
-          if(v.readyState>=2){
-            ctx.filter=filter==='none'?'none':filter;
-            let vw=v.videoWidth, vh=v.videoHeight; let scale=Math.max(W/vw, H/vh); let dw=vw*scale, dh=vh*scale;
-            ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+        v.onloadedmetadata=async ()=>{
+          let frames=Math.ceil(dur*24);
+          for(let f=0; f<frames; f++){
+            let inClip=f/24;
+            let elapsed=clipStart+inClip;
+            try{
+              v.currentTime=Math.min(inClip, dur-0.05);
+              await new Promise(r=>{ let done=()=>{ v.removeEventListener('seeked',done); r(); }; v.addEventListener('seeked',done); setTimeout(done,120); });
+            }catch(e){}
+            if(v.readyState>=2){
+              ctx.filter=filter==='none'?'none':filter;
+              let vw=v.videoWidth||W, vh=v.videoHeight||H; let scale=Math.max(W/vw, H/vh); let dw=vw*scale, dh=vh*scale;
+              ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+            } else {
+              ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+            }
+            drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
+            setBar(Math.min(95, (elapsed/totalDur)*100));
+            await new Promise(r=>setTimeout(r, 1000/24));
           }
-          drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
-          setBar(Math.min(95, (elapsed/totalDur)*100));
-          requestAnimationFrame(draw);
+          resolve();
         };
-        requestAnimationFrame(draw);
       });
     } else {
       let img=new Image(); img.src=c.url; await new Promise(r=>{ img.onload=r; img.onerror=r; });
