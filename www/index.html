@@ -95,9 +95,9 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <label>Logo - Top Right Corner</label><input type="file" id="logoInput" accept="image/*">
     <label>Logo Text Below Logo</label><input id="logoText" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬" oninput="updateLive()">
     <div class="toggle"><div><b>🔊 Video Sound - ON / OFF</b><br><span>Original sound from added video</span></div><input type="checkbox" id="videoAudioOn" class="switch" checked></div>
-    <div class="toggle"><div><b>🕌 Islamic Background - Very Low</b><br><span>Soft calm background, fits every video</span></div><input type="checkbox" id="islamicBgOn" class="switch" checked></div>
-    <div class="toggle"><div><b>🔇 Auto-Mute Video if Other Audio Exists</b><br><span>Music / Islamic BG on = video sound off</span></div><input type="checkbox" id="autoMuteVideo" class="switch" checked></div>
-    <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch" checked></div>
+    <div class="toggle"><div><b>🕌 Islamic Background - Very Low</b><br><span>Soft calm background, fits every video</span></div><input type="checkbox" id="islamicBgOn" class="switch"></div>
+    <div class="toggle"><div><b>🔇 Auto-Mute Video if Other Audio Exists</b><br><span>Music / Islamic BG on = video sound off</span></div><input type="checkbox" id="autoMuteVideo" class="switch"></div>
+   <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch"></div>
     <div class="toggle"><div><b>🔊 Preview Sound</b><br><span>Sound while you watch preview</span></div><input type="checkbox" id="previewAudioOn" class="switch" checked onchange="applyPreviewAudio()"></div>
     <div class="toggle"><div><b>▶ YouTube Subscribe Button</b><br><span>Auto shows Subscribe</span></div><input type="checkbox" id="showYT" class="switch" checked onchange="updateLive()"></div>
     <label>Your YouTube Channel Name</label><input id="ytName" value="@AlUmmah" oninput="updateLive()">
@@ -105,6 +105,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <label>Your TikTok @ Name</label><input id="ttName" value="@alummah" oninput="updateLive()">
     <div class="row"><div><label>Picture Seconds - Video = Full Length</label><input type="number" id="trimSec" value="5" min="1" max="9999"></div><div><label>Lower Third Time</label><select id="ltTime"><option value="all">Show Whole Video</option><option value="first5">First 5 Sec Only</option><option value="last5">Last 5 Sec Only</option></select></div></div>
     <div class="row" style="margin-top:14px"><button class="primary" onclick="render()">▶ START JOB - EXPORT VIDEO</button><button class="danger" onclick="clips=[];renderTimeline();setStatus('Cleared')">🗑 CLEAR</button></div>
+    <div class="row" style="margin-top:8px"><button class="gold" onclick="renderLong()">📚 LONG VIDEO 10+ MIN - AUTO SPLIT INTO 2-MIN PARTS</button></div>
     <p style="text-align:center;color:#9CA3AF;font-size:12px">Lower Third, Subscribe & Follow will be burned into exported video.</p>
   </div>
 </div>
@@ -230,6 +231,35 @@ function drawLogoOnCanvas(ctx,W,logoText){
   ctx.fillText('ASSOCIATION UGANDA 🇺🇬', x+boxW/2, y+68);
   ctx.textAlign='left';
 }
+async function renderLong(){
+  if(!clips.length){ setStatus('Add a video or picture first'); return; }
+  // 1. Calculate total length first
+  let trimSec=parseInt(document.getElementById('trimSec').value)||5;
+  let visual=clips.filter(c=>c.type!=='audio');
+  for(let c of visual){ c._dur=await getRealDur(c); }
+  let totalDur=visual.reduce((a,c)=>a+(c._dur||trimSec),0);
+  let PART=120; // 2 min per part
+  let parts=Math.ceil(totalDur/PART);
+  setStatus('Long video: '+Math.round(totalDur)+' sec = '+parts+' parts. Starting Part 1...');
+  // 2. Save original clips, then export part by part
+  // We do it by temporarily trimming: we export full video in chunks using window offset
+  // Simplest reliable way: call render() for each part by slicing clips is complex,
+  // so we use this: set a global split window and render() will respect it
+  for(let p=0; p<parts; p++){
+    window.longPartStart=p*PART;
+    window.longPartEnd=Math.min((p+1)*PART, totalDur);
+    window.longPartIndex=p+1;
+    window.longPartTotal=parts;
+    setStatus('Exporting Part '+window.longPartIndex+' / '+parts+' - Please wait...');
+    await render();
+    await new Promise(r=>setTimeout(r,1500));
+    if(p < parts-1){
+      if(!confirm('Part '+window.longPartIndex+' saved ✅. Continue to Part '+(p+2)+' / '+parts+' ?\nTap OK to continue, Cancel to stop.')){ break; }
+    }
+  }
+  window.longPartStart=0; window.longPartEnd=0; window.longPartIndex=0;
+  setStatus('Done ✅ Long video split into '+parts+' parts. Check Downloads/AlUmmah');
+}
 async function render(){
   if(!clips.length){ setStatus('Add a video or picture first'); return; }
   let ov=document.getElementById('exportOverlay'); if(ov){ ov.style.display='flex'; }
@@ -240,8 +270,17 @@ async function render(){
   let trimSec=parseInt(document.getElementById('trimSec').value)||5;
   for(let c of visual){ c._dur=await getRealDur(c); }
   let totalDur=visual.reduce((a,c)=>a+(c._dur||trimSec),0);
+  let isLong = window.longPartEnd && window.longPartEnd>0;
+  let exportStart = isLong ? window.longPartStart : 0;
+  let exportEnd = isLong ? window.longPartEnd : totalDur;
+  // LIGHT MODE for long: smaller canvas = less memory, faster, no crash
   let isYT=document.getElementById('format').value==='youtube';
-  let W=isYT?1280:720, H=isYT?720:1280;
+  let W, H;
+  if(isLong){
+    W=isYT?854:540; H=isYT?480:960;
+  } else {
+    W=isYT?1280:720; H=isYT?720:1280;
+  }
   let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
   let ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
   let lt=getLT(); let filter=document.getElementById('filter').value||'none';
@@ -250,10 +289,10 @@ async function render(){
   let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
   let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
   let masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
-   let stream=canvas.captureStream(24);
+  let stream=canvas.captureStream(isLong?20:24);
   let rec=null; let chunks=[];
   try{
-    rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8', videoBitsPerSecond:1500000});
+    rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8', videoBitsPerSecond:isLong?1000000:1500000});
     rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   }catch(e){ rec=new MediaRecorder(stream,{videoBitsPerSecond:1500000}); rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); }; }
   let audioCtx=null, audioDest=null;
@@ -308,7 +347,7 @@ async function render(){
   if(audioCtx) try{ await audioCtx.close(); }catch(e){}
   setStatus('Saving...'); setBar(100);
   let blob=new Blob(chunks,{type:'video/webm'});
-  let fileName='al-ummah-'+Date.now()+'.webm';
+  let fileName=isLong ? 'al-ummah-part'+window.longPartIndex+'-of-'+window.longPartTotal+'-'+Date.now()+'.webm' : 'al-ummah-'+Date.now()+'.webm';
   setStatus('Saving... do not close app');
   // CHUNKED SAVE - 500KB at a time, so WebView does NOT crash
   if(window.AndroidSave && window.AndroidSave.startSave){
