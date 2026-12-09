@@ -323,15 +323,16 @@ async function render(){
       window.AndroidSave.finishSave();
       setStatus('Done ✅ Saved to Downloads/AlUmmah'); setBar(0);
       let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
+      let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
     };
     reader.readAsDataURL(blob);
     } else if(window.AndroidSave){
     let reader=new FileReader();
-    reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; };
+    reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); } };
     reader.readAsDataURL(blob);
   } else {
-    let a=document.getElementById('download'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
-    setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
+      let a=document.getElementById('download'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
+    setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
   }
 }
 function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName){
