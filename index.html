@@ -542,8 +542,6 @@ let cleanCompany=(lt.company||'').replace(/🇺🇬|🇺|🇬/g,'').trim();
 let line2=cleanCompany; if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc;
 drawSentence(ctx, line2, pad+16, boxY+102, '#FFFFFF'); // Company = WHITE - 1 color
 let tw=ctx.measureText(line2).width;
-// Draw real Uganda flag after company text
-let tw=endX-(pad+16);
 if((lt.company||'').toLowerCase().indexOf('uganda')!==-1){ drawUgandaFlag(ctx,W-78,boxY+78,52,30); }
   ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; drawSentence(ctx, line3, pad+16, boxY+148, '#A7F3D0'); // Phone + Message = MINT GREEN - 1 color
     ctx.fillStyle=color; ctx.fillRect(pad+16,boxY+168,W-36-pad*2-16,4);
