@@ -290,7 +290,13 @@ async function render(){
   let logoText=document.getElementById('logoText').value||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
   let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
   let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
-  let masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
+   let masterAudio=null;
+  if(totalDur>180){
+    // Long video: skip full audio mix - it uses too much RAM and crashes. Video will export with no mixed audio, but won't disappear.
+    masterAudio=null;
+  } else {
+    masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
+  }
   let stream=canvas.captureStream(isLong?20:24);
   let rec=null; let chunks=[];
   try{
@@ -364,29 +370,33 @@ async function render(){
   let blob=new Blob(chunks,{type:'video/webm'});
   let fileName=isLong ? 'al-ummah-part'+window.longPartIndex+'-of-'+window.longPartTotal+'-'+Date.now()+'.webm' : 'al-ummah-'+Date.now()+'.webm';
   setStatus('Saving... do not close app');
-  // CHUNKED SAVE - 500KB at a time, so WebView does NOT crash
-  if(window.AndroidSave && window.AndroidSave.startSave){
-    let reader=new FileReader();
-    reader.onload=()=>{
-      let dataUrl=reader.result; let b64=dataUrl.split(',')[1]||'';
-      window.AndroidSave.startSave(fileName);
-      let CH=500000;
-      for(let i=0;i<b64.length;i+=CH){
-        window.AndroidSave.appendChunk(b64.slice(i,i+CH));
-      }
-      window.AndroidSave.finishSave();
-      setStatus('Done ✅ Saved to Downloads/AlUmmah'); setBar(0);
-      let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
-      let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
-    };
-    reader.readAsDataURL(blob);
+  // CHUNKED SAVE - WAIT for save to finish, so Long Parts don't overlap
+  await new Promise((resolveSave)=>{
+    if(window.AndroidSave && window.AndroidSave.startSave){
+      let reader=new FileReader();
+      reader.onload=()=>{
+        let dataUrl=reader.result; let b64=dataUrl.split(',')[1]||'';
+        window.AndroidSave.startSave(fileName);
+        let CH=500000;
+        for(let i=0;i<b64.length;i+=CH){ window.AndroidSave.appendChunk(b64.slice(i,i+CH)); }
+        window.AndroidSave.finishSave();
+        setStatus('Done ✅ Saved to Downloads/AlUmmah'); setBar(0);
+        let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
+        let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
+        resolveSave();
+      };
+      reader.readAsDataURL(blob);
     } else if(window.AndroidSave){
-    let reader=new FileReader();
-    reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); } };
-    reader.readAsDataURL(blob);
-  } else {
+      let reader=new FileReader();
+      reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); } resolveSave(); };
+      reader.readAsDataURL(blob);
+    } else {
       let a=document.getElementById('download'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
-    setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
+      setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
+      resolveSave();
+    }
+  });
+}
   }
 }
 function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName){
