@@ -83,30 +83,52 @@ jobs:
             private void saveBase64ToDownloads(String dataUrl, String fileName){
               try{
                 if(dataUrl==null || dataUrl.length()<100){
-                  Toast.makeText(this,"Save failed: video data is empty (JS did not send video)",Toast.LENGTH_LONG).show();
+                  Toast.makeText(this,"Save failed: video data is empty",Toast.LENGTH_LONG).show();
                   return;
                 }
                 if(fileName==null||fileName.isEmpty()) fileName="al-ummah-"+System.currentTimeMillis()+".mp4";
                 String b64=dataUrl.contains(",")?dataUrl.substring(dataUrl.indexOf(",")+1):dataUrl;
                 byte[] bytes=Base64.decode(b64,Base64.DEFAULT);
+                boolean saved=false;
+                String savedPath="";
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
-                  ContentValues v=new ContentValues();
-                  v.put(MediaStore.Downloads.DISPLAY_NAME,fileName);
-                  v.put(MediaStore.Downloads.MIME_TYPE,"video/mp4");
-                  v.put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/AlUmmah");
-                  v.put(MediaStore.Downloads.IS_PENDING,1);
-                  Uri uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);
-                  OutputStream out=getContentResolver().openOutputStream(uri);
-                  out.write(bytes); out.close();
-                  v.clear(); v.put(MediaStore.Downloads.IS_PENDING,0);
-                  getContentResolver().update(uri,v,null,null);
+                  try{
+                    ContentValues v=new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME,fileName);
+                    v.put(MediaStore.Downloads.MIME_TYPE,"video/mp4");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/AlUmmah");
+                    v.put(MediaStore.Downloads.IS_PENDING,1);
+                    Uri uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);
+                    OutputStream out=getContentResolver().openOutputStream(uri);
+                    out.write(bytes); out.close();
+                    v.clear(); v.put(MediaStore.Downloads.IS_PENDING,0);
+                    getContentResolver().update(uri,v,null,null);
+                    saved=true; savedPath="Downloads/AlUmmah/"+fileName;
+                  }catch(Exception e1){
+                    try{
+                      ContentValues v=new ContentValues();
+                      v.put(MediaStore.Video.Media.DISPLAY_NAME,fileName);
+                      v.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
+                      v.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/AlUmmah");
+                      v.put(MediaStore.Video.Media.IS_PENDING,1);
+                      Uri uri=getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,v);
+                      OutputStream out=getContentResolver().openOutputStream(uri);
+                      out.write(bytes); out.close();
+                      v.clear(); v.put(MediaStore.Video.Media.IS_PENDING,0);
+                      getContentResolver().update(uri,v,null,null);
+                      saved=true; savedPath="Movies/AlUmmah/"+fileName+" (Downloads blocked, saved to Movies)";
+                    }catch(Exception e2){
+                      throw e2;
+                    }
+                  }
                 } else {
                   File dir=new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),"AlUmmah");
                   if(!dir.exists()) dir.mkdirs();
                   FileOutputStream fos=new FileOutputStream(new File(dir,fileName));
                   fos.write(bytes); fos.close();
+                  saved=true; savedPath="Downloads/AlUmmah/"+fileName;
                 }
-                Toast.makeText(this,"Saved to Downloads/AlUmmah/"+fileName,Toast.LENGTH_LONG).show();
+                if(saved) Toast.makeText(this,"Saved to "+savedPath,Toast.LENGTH_LONG).show();
               }catch(Exception e){ Toast.makeText(this,"Save failed: "+e.getMessage(),Toast.LENGTH_LONG).show(); }
             }
           }
