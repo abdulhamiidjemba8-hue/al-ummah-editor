@@ -164,7 +164,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
           for(let ch=0; ch<2; ch++){
             let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
             let dst = ch===0?L:R; let start = Math.floor(offsetSec*sr);
-           for(let n=0;n<len;n++){ if(start+n < dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; if(n>len-fadeLen) fade=Math.max(0,(len-n)/fadeLen); dst[start+n] += src[n]*0.9*fade; } }
+          for(let n=0;n<len;n++){ if(start+n < dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; dst[start+n] += src[n]*0.9*fade; } }
           }
         }catch(e){}
       }
@@ -186,7 +186,7 @@ if(bgOn){
             for(let ch=0; ch<2; ch++){
               let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
               let dst = ch===0?L:R;
-              for(let n=0; n<src.length && pos+n < dst.length; n++){ let fade=1; let fadeLen=Math.floor(0.4*sr); let total=dst.length; if(pos+n<fadeLen) fade=(pos+n)/fadeLen; if(pos+n>total-fadeLen) fade=Math.max(0,(total-(pos+n))/fadeLen); dst[pos+n] += src[n]*0.6*fade; }
+             for(let n=0; n<src.length && pos+n < dst.length; n++){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(pos+n<fadeLen) fade=(pos+n)/fadeLen; dst[pos+n] += src[n]*0.6*fade; }
             }
             pos += buf.length; if(buf.length===0) break;
           }
@@ -217,19 +217,17 @@ async function getRealDur(c){
 }
 let prevCanvas=null, prevCtx=null;
 function getFade(elapsed, durMs, totalElapsed, totalDurMs){
-  // Video fade: first 0.4s in, last 0.4s out
+  // Video fade IN only - NO fade out
   let f=1;
   if(totalElapsed < 400) f = totalElapsed/400;
-  if(totalElapsed > totalDurMs-400) f = Math.max(0,(totalDurMs-totalElapsed)/400);
   return f;
 }
 function applyAudioFade(buf, sr){
-  // Fade first 0.4s and last 0.4s of whole audio
+  // Fade IN only - NO fade out
   let fadeLen = Math.floor(0.4*sr);
   for(let ch=0; ch<2; ch++){
     let d = buf.getChannelData(ch);
     for(let n=0;n<fadeLen && n<d.length;n++){ d[n] *= n/fadeLen; }
-    for(let n=0;n<fadeLen && n<d.length;n++){ let i=d.length-1-n; d[i] *= n/fadeLen; }
   }
 }
 function buildIslamicBg(totalSec, sr){
