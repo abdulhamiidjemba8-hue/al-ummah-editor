@@ -345,6 +345,12 @@ async function render(){
         let t0=performance.now();
         let draw=()=>{ let elapsed=(performance.now()-startTime)/1000; let inClip=(performance.now()-t0)/1000; if(inClip>=dur){ resolve(); return; }
           ctx.filter=filter==='none'?'none':filter; let scale=Math.max(W/img.naturalWidth, H/img.naturalHeight); let dw=img.naturalWidth*scale, dh=img.naturalHeight*scale; ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+          if(fadeOn){
+            let fadeA=0;
+            if(inClip<0.4) fadeA=1-(inClip/0.4);
+            if(inClip>dur-0.4) fadeA=(inClip-(dur-0.4))/0.4;
+            if(fadeA>0){ ctx.fillStyle='rgba(0,0,0,'+fadeA+')'; ctx.fillRect(0,0,W,H); }
+          }
           drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
           setBar(Math.min(95,(elapsed/totalDur)*100)); requestAnimationFrame(draw); };
         requestAnimationFrame(draw);
