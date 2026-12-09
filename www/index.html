@@ -316,13 +316,13 @@ async function render(){
       let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
     };
     reader.readAsDataURL(blob);
-  } else if(window.AndroidSave){
+    } else if(window.AndroidSave){
     let reader=new FileReader();
-    reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); setStatus('Done ✅ Saved'); setBar(0); };
+    reader.onload=()=>{ window.AndroidSave.saveVideo(reader.result, fileName); setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; };
     reader.readAsDataURL(blob);
   } else {
     let a=document.getElementById('download'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
-    setStatus('Done ✅ Saved'); setBar(0);
+    setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
   }
 }
 function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName){
