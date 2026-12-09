@@ -81,7 +81,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <label>Company Name</label><input id="ltCompany" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬" oninput="updateLive()" placeholder="e.g. AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA">
 <label>Location</label><input id="ltLocation" value="Kampala" oninput="updateLive()" placeholder="e.g. Kampala">
 <label>Contact - Phone / WhatsApp</label><input id="ltContact" value="+256 731 797 444" oninput="updateLive()" placeholder="e.g. +256 731 797 444">
-<label>Lower Third Message</label><input id="ltMsg" value="Follow for Daily Reminders" oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders"> oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders">
+<label>Lower Third Message</label><input id="ltMsg" value="Follow for Daily Reminders" oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders">
   <label>Style - Background Color</label><select id="ltStyle" onchange="updateLive()"><option value="green">Green Background</option><option value="gold">Gold Background</option><option value="blue">Blue Background</option><option value="purple">Purple Background</option><option value="red">Red Background</option><option value="black">Black Background</option><option value="white">White Background</option></select>
   <div class="row" style="margin-top:14px"><button class="primary" onclick="closeLT()">✅ DONE - SAVE</button><button class="danger" onclick="clearLT()">Clear</button></div>
 </div></div>
@@ -376,17 +376,16 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
         totalTime+=durMs;
         if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); }
 prevCtx.drawImage(canvas,0,0);
-      } else if(c.type==='video'){
-       let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true; v.pause();
-await new Promise(r=>{ v.onloadedmetadata=r; v.onerror=r; });
-let vidDur=(v.duration||c._dur||5)*1000;
-let totalFrames=Math.floor(vidDur/1000*30);
-for(let fi=0; fi<totalFrames; fi++){
-  let targetTime=fi/30;
-  v.currentTime=targetTime;
-  await new Promise(r=>{ v.onseeked=r; setTimeout(r,30); });
-  let inClip=fi*33;
-  let inClip=performance.now()-start;
+} else if(c.type==='video'){
+  let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true; v.pause();
+  await new Promise(r=>{ v.onloadedmetadata=r; v.onerror=r; });
+  let vidDur=(v.duration||c._dur||5)*1000;
+  let totalFrames=Math.floor(vidDur/1000*30);
+  for(let fi=0; fi<totalFrames; fi++){
+    v.currentTime=fi/30;
+    await new Promise(r=>{ v.onseeked=()=>r(); setTimeout(r,40); });
+    let inClip=fi*33; // ONLY ONE inClip - use frame number, not wall time
+    let elapsed=totalTime + inClip; // use video time, not performance.now
   ctx.filter=filter;
   if(ci>0 && prevCanvas && inClip<500){
     ctx.globalAlpha=1; ctx.drawImage(prevCanvas,0,0);
@@ -394,7 +393,6 @@ for(let fi=0; fi<totalFrames; fi++){
     ctx.globalAlpha=1;
   } else { drawCover(ctx,v,W,H); }
   ctx.filter='none';
-  let elapsed=performance.now()-globalStart;
   drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
   let vf=getFade(elapsed,vidDur,elapsed,totalDurMs);
   if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
