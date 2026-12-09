@@ -264,6 +264,7 @@ async function renderLong(){
 async function render(){
   if(!clips.length){ setStatus('Add a video or picture first'); return; }
   let ov=document.getElementById('exportOverlay'); if(ov){ ov.style.display='flex'; }
+  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').catch(()=>{}); }catch(e){}
   let pv=document.getElementById('preview'); if(pv){ pv.pause(); }
   document.getElementById('drawer').classList.remove('open');
   let visual=clips.filter(c=>c.type!=='audio'); if(!visual.length){ setStatus('Add a video or picture first'); if(ov) ov.style.display='none'; return; }
