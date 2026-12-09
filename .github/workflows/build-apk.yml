@@ -45,16 +45,14 @@ jobs:
           import android.webkit.JavascriptInterface;
           import android.widget.Toast;
           import com.getcapacitor.BridgeActivity;
-          import java.io.File;
-          import java.io.FileOutputStream;
-          import java.io.OutputStream;
+          import java.io.*;
+          import java.util.*;
           public class MainActivity extends BridgeActivity {
+            private StringBuilder chunkBuffer = new StringBuilder();
+            private String chunkFileName = "";
             @Override public void onCreate(Bundle s){
               super.onCreate(s);
-              try{
-                WebView w = getBridge().getWebView();
-                if(w != null) setupWebView(w);
-              }catch(Exception e){}
+              try{ WebView w = getBridge().getWebView(); if(w != null) setupWebView(w); }catch(Exception e){}
             }
             private void setupWebView(WebView webView){
               webView.getSettings().setAllowFileAccess(true);
@@ -73,24 +71,19 @@ jobs:
               });
             }
             public class SaveBridge {
-              @JavascriptInterface public void saveVideo(String d, String f){
-                runOnUiThread(()->saveBase64ToDownloads(d,f));
-              }
-              @JavascriptInterface public void showToast(String msg){
-                runOnUiThread(()->Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
-              }
+              @JavascriptInterface public void saveVideo(String d, String f){ runOnUiThread(()->saveBase64ToDownloads(d,f)); }
+              @JavascriptInterface public void startSave(String f){ chunkBuffer = new StringBuilder(); chunkFileName = f; }
+              @JavascriptInterface public void appendChunk(String chunk){ chunkBuffer.append(chunk); }
+              @JavascriptInterface public void finishSave(){ String full = chunkBuffer.toString(); String fn = chunkFileName; chunkBuffer = new StringBuilder(); runOnUiThread(()->saveBase64ToDownloads(full, fn)); }
+              @JavascriptInterface public void showToast(String msg){ runOnUiThread(()->Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show()); }
             }
             private void saveBase64ToDownloads(String dataUrl, String fileName){
               try{
-                if(dataUrl==null || dataUrl.length()<100){
-                  Toast.makeText(this,"Save failed: video data is empty",Toast.LENGTH_LONG).show();
-                  return;
-                }
+                if(dataUrl==null || dataUrl.length()<100){ Toast.makeText(this,"Save failed: video data is empty",Toast.LENGTH_LONG).show(); return; }
                 if(fileName==null||fileName.isEmpty()) fileName="al-ummah-"+System.currentTimeMillis()+".mp4";
                 String b64=dataUrl.contains(",")?dataUrl.substring(dataUrl.indexOf(",")+1):dataUrl;
                 byte[] bytes=Base64.decode(b64,Base64.DEFAULT);
-                boolean saved=false;
-                String savedPath="";
+                boolean saved=false; String savedPath="";
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
                   try{
                     ContentValues v=new ContentValues();
@@ -105,28 +98,23 @@ jobs:
                     getContentResolver().update(uri,v,null,null);
                     saved=true; savedPath="Downloads/AlUmmah/"+fileName;
                   }catch(Exception e1){
-                    try{
-                      ContentValues v=new ContentValues();
-                      v.put(MediaStore.Video.Media.DISPLAY_NAME,fileName);
-                      v.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
-                      v.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/AlUmmah");
-                      v.put(MediaStore.Video.Media.IS_PENDING,1);
-                      Uri uri=getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,v);
-                      OutputStream out=getContentResolver().openOutputStream(uri);
-                      out.write(bytes); out.close();
-                      v.clear(); v.put(MediaStore.Video.Media.IS_PENDING,0);
-                      getContentResolver().update(uri,v,null,null);
-                      saved=true; savedPath="Movies/AlUmmah/"+fileName+" (Downloads blocked, saved to Movies)";
-                    }catch(Exception e2){
-                      throw e2;
-                    }
+                    ContentValues v=new ContentValues();
+                    v.put(MediaStore.Video.Media.DISPLAY_NAME,fileName);
+                    v.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
+                    v.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/AlUmmah");
+                    v.put(MediaStore.Video.Media.IS_PENDING,1);
+                    Uri uri=getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,v);
+                    OutputStream out=getContentResolver().openOutputStream(uri);
+                    out.write(bytes); out.close();
+                    v.clear(); v.put(MediaStore.Video.Media.IS_PENDING,0);
+                    getContentResolver().update(uri,v,null,null);
+                    saved=true; savedPath="Movies/AlUmmah/"+fileName;
                   }
                 } else {
                   File dir=new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),"AlUmmah");
                   if(!dir.exists()) dir.mkdirs();
                   FileOutputStream fos=new FileOutputStream(new File(dir,fileName));
-                  fos.write(bytes); fos.close();
-                  saved=true; savedPath="Downloads/AlUmmah/"+fileName;
+                  fos.write(bytes); fos.close(); saved=true; savedPath="Downloads/AlUmmah/"+fileName;
                 }
                 if(saved) Toast.makeText(this,"Saved to "+savedPath,Toast.LENGTH_LONG).show();
               }catch(Exception e){ Toast.makeText(this,"Save failed: "+e.getMessage(),Toast.LENGTH_LONG).show(); }
