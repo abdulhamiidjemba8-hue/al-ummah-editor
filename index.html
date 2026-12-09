@@ -77,12 +77,12 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <div class="modal" id="ltModal"><div class="sheet">
   <h3>✏️ Edit Lower Third - Bigger Text</h3>
   <div class="toggle"><div><b>Show Lower Third</b><br><span>Burned into exported video</span></div><input type="checkbox" id="ltShow" class="switch" checked onchange="updateLive()"></div>
-  <label>Full Name</label><input id="ltName" value="Sheikh" oninput="updateLive()" placeholder="e.g. Sheikh Abdallah Uzair">
-  <label>Company Name</label><input id="ltCompany" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION" oninput="updateLive()" placeholder="e.g. AL.UMMAH ISLAMIC DAAWA ASSOCIATION">
-  <label>Location</label><input id="ltLocation" value="Kampala, Uganda" oninput="updateLive()" placeholder="e.g. Uganda">
-  <label>Contact - Phone / WhatsApp</label><input id="ltContact" value="+256 731 797 444" oninput="updateLive()" placeholder="e.g. +256 731 797 444">
-  <label>Lower Third Message</label><input id="ltMsg" value="Follow for Daily Reminders" oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders">
-  <label>Style</label><select id="ltStyle" onchange="updateLive()"><option value="green">Green + Black - Professional</option><option value="gold">Gold + Black - Premium</option><option value="white">White + Black - Clean</option></select>
+  <label>Full Name</label><input id="ltName" value="Sheikh Abdallah Uzair" oninput="updateLive()" placeholder="e.g. Sheikh Abdallah Uzair">
+<label>Company Name</label><input id="ltCompany" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬" oninput="updateLive()" placeholder="e.g. AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA">
+<label>Location</label><input id="ltLocation" value="Kampala" oninput="updateLive()" placeholder="e.g. Kampala">
+<label>Contact - Phone / WhatsApp</label><input id="ltContact" value="+256 731 797 444" oninput="updateLive()" placeholder="e.g. +256 731 797 444">
+<label>Lower Third Message</label><input id="ltMsg" value="Follow for Daily Reminders" oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders"> oninput="updateLive()" placeholder="e.g. Follow for Daily Reminders">
+  <label>Style - Background Color</label><select id="ltStyle" onchange="updateLive()"><option value="green">Green Background</option><option value="gold">Gold Background</option><option value="blue">Blue Background</option><option value="purple">Purple Background</option><option value="red">Red Background</option><option value="black">Black Background</option><option value="white">White Background</option></select>
   <div class="row" style="margin-top:14px"><button class="primary" onclick="closeLT()">✅ DONE - SAVE</button><button class="danger" onclick="clearLT()">Clear</button></div>
 </div></div>
 
@@ -471,6 +471,15 @@ allocationSize: planar.byteLength
   }catch(err){ setStatus('❌ ERROR: '+err.message); alert('Error: '+err.message); }
 }
 function drawCover(ctx,src,W,H){ let sw=src.videoWidth||src.naturalWidth||src.width, sh=src.videoHeight||src.naturalHeight||src.height; if(!sw||!sh){ctx.drawImage(src,0,0,W,H); return} let scale=Math.max(W/sw,H/sh); let nw=sw*scale, nh=sh*scale; ctx.drawImage(src,(W-nw)/2,(H-nh)/2,nw,nh) }
+function drawUgandaFlag(ctx,x,y,w,h){
+  // Uganda flag: Black - Yellow - Red stripes
+  let colors=['#000000','#FCDC00','#D90000','#000000','#FCDC00','#D90000'];
+  let sh=h/6;
+  for(let i=0;i<6;i++){ ctx.fillStyle=colors[i]; ctx.fillRect(x,y+i*sh,w,sh+1); }
+  // White circle in middle + crane dot
+  ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.28,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#000000'; ctx.font='900 '+(h*0.3)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText('🦩',x+w/2,y+h/2+h*0.12);
+}
 function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalEst){
   // --- LOGO TOP-RIGHT + SLIDE-IN ---
   let logoTxt=document.getElementById('logoText') ? document.getElementById('logoText').value : 'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
@@ -486,8 +495,9 @@ function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,t
   else { ctx.fillStyle='#0B6E4F'; ctx.beginPath(); ctx.arc(lx+98,ly+26,20,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='900 22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🕌',lx+98,ly+34); }
   // Word below logo - wrapped, 2 lines
   ctx.fillStyle='#0B6E4F'; ctx.font='900 11px sans-serif'; ctx.textAlign='center';
-  ctx.fillText('AL.UMMAH ISLAMIC DAAWA',lx+98,ly+62);
-  ctx.fillText('ASSOCIATION UGANDA 🇺🇬',lx+98,ly+78);
+ ctx.fillText('AL.UMMAH ISLAMIC DAAWA',lx+98,ly+62);
+ctx.fillText('ASSOCIATION UGANDA',lx+98,ly+78);
+drawUgandaFlag(ctx,lx+98+82,ly+66,22,13);
   ctx.restore();
   if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W-220,78); ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,50); }
   let y=110; if(text) y=130;
@@ -499,13 +509,25 @@ function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,t
   if(ltTime==='last5' && elapsed<totalEst-5000) showLT=false;
   if(showLT && (lt.name||lt.company||lt.msg)){
     let boxH=210; let boxY=H-boxH-30; let pad=28;
-    let color='#0B6E4F'; if(lt.style==='gold') color='#EAB308'; if(lt.style==='white') color='#FFFFFF';
-    ctx.fillStyle='rgba(0,0,0,0.78)'; roundRect(ctx,18,boxY,W-36,boxH,18); ctx.fill();
+    let color='#0B6E4F'; let bg='rgba(11,110,79,0.92)'; let txt='#FFFFFF'; let sub='#E5E7EB';
+if(lt.style==='gold'){ color='#000000'; bg='rgba(234,179,8,0.95)'; txt='#000000'; sub='#1F2937'; }
+if(lt.style==='blue'){ color='#FFFFFF'; bg='rgba(29,78,216,0.92)'; }
+if(lt.style==='purple'){ color='#FDE68A'; bg='rgba(109,40,217,0.92)'; }
+if(lt.style==='red'){ color='#FFFFFF'; bg='rgba(185,28,28,0.92)'; }
+if(lt.style==='black'){ color='#22C55E'; bg='rgba(0,0,0,0.85)'; }
+if(lt.style==='white'){ color='#0B6E4F'; bg='rgba(255,255,255,0.96)'; txt='#000000'; sub='#374151'; }
+ctx.fillStyle=bg; roundRect(ctx,18,boxY,W-36,boxH,18); ctx.fill();
     ctx.fillStyle=color; ctx.fillRect(18,boxY,10,boxH);
     ctx.textAlign='left';
-    ctx.fillStyle='#fff'; ctx.font='900 44px sans-serif'; ctx.fillText(lt.name||'',pad+16,boxY+58);
-    ctx.fillStyle='#E5E7EB'; ctx.font='700 26px sans-serif'; let line2=(lt.company||''); if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc; ctx.fillText(line2,pad+16,boxY+102);
-    ctx.fillStyle='#D1D5DB'; ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; ctx.fillText(line3,pad+16,boxY+148);
+    ctx.fillStyle=txt; ctx.font='900 40px sans-serif'; ctx.fillText(lt.name||'',pad+16,boxY+58);
+ctx.fillStyle=sub; ctx.font='700 22px sans-serif';
+let cleanCompany=(lt.company||'').replace(/🇺🇬|🇺|🇬/g,'').trim();
+let line2=cleanCompany; if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc;
+ctx.fillText(line2,pad+16,boxY+102);
+// Draw real Uganda flag after company text
+let tw=ctx.measureText(line2).width;
+if((lt.company||'').indexOf('🇺🇬')!==-1 || (lt.company||'').toLowerCase().indexOf('uganda')!==-1){ drawUgandaFlag(ctx,pad+16+tw+10,boxY+82,44,26); }
+    ctx.fillStyle=sub; ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; ctx.fillText(line3,pad+16,boxY+148);
     ctx.fillStyle=color; ctx.fillRect(pad+16,boxY+168,W-36-pad*2-16,4);
   }
 }
