@@ -1,24 +1,35 @@
 name: Build Al Ummah APK
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
       - name: Accept Android Licenses
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true      - run: npm install
-      - run: npm install @capacitor/cli@6 @capacitor/core@6 @capacitor/android@6 && npm install -D typescript@5      - run: npx --yes @capacitor/cli@6 cap add android || true
-      - run: npx --yes @capacitor/cli@6 cap sync android
-      - name: Apply MainActivity Fix - Download + profile.jpg
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+      - name: Install deps
+        run: npm install
+      - name: Install Capacitor
+        run: npm install @capacitor/cli@6 @capacitor/core@6 @capacitor/android@6
+      - name: Install TypeScript
+        run: npm install -D typescript@5
+      - name: Add Android
+        run: npx --yes @capacitor/cli@6 cap add android || true
+      - name: Sync Android
+        run: npx --yes @capacitor/cli@6 cap sync android
+      - name: Apply MainActivity Fix
         run: |
           cat > android/app/src/main/java/com/alummah/editor/MainActivity.java <<'JAVA'
           package com.alummah.editor;
@@ -58,13 +69,6 @@ jobs:
               webView.addJavascriptInterface(new Object(){
                 @JavascriptInterface public void saveVideo(String d, String f){ runOnUiThread(()->saveBase64ToDownloads(d,f)); }
               }, "Android");
-              webView.setDownloadListener((url, ua, cd, mt, len)->{
-                if(url.startsWith("blob:")){ webView.evaluateJavascript("(()=>{ try{ let a=document.getElementById('download'); if(a&&a.href){ fetch(a.href).then(r=>r.blob()).then(b=>{ let fr=new FileReader(); fr.onload=()=>{ try{(window.AndroidSave||window.Android).saveVideo(fr.result, 'al-ummah-'+Date.now()+'.mp4');}catch(e){} }; fr.readAsDataURL(b); }); } }catch(e){} })();", null); return; }
-                android.app.DownloadManager.Request req=new android.app.DownloadManager.Request(Uri.parse(url));
-                req.setMimeType(mt); req.setTitle(URLUtil.guessFileName(url,cd,mt)); req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, URLUtil.guessFileName(url,cd,mt));
-                ((android.app.DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
-              });
             }
             private void saveBase64ToDownloads(String dataUrl, String fileName){
               try{
@@ -72,17 +76,34 @@ jobs:
                 String b64=dataUrl.contains(",")?dataUrl.substring(dataUrl.indexOf(",")+1):dataUrl;
                 byte[] bytes=Base64.decode(b64,Base64.DEFAULT);
                 if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
-                  ContentValues v=new ContentValues(); v.put(MediaStore.Video.Media.DISPLAY_NAME,fileName); v.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4"); v.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/AlUmmah"); v.put(MediaStore.Video.Media.IS_PENDING,1);
+                  ContentValues v=new ContentValues();
+                  v.put(MediaStore.Video.Media.DISPLAY_NAME,fileName);
+                  v.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
+                  v.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/AlUmmah");
+                  v.put(MediaStore.Video.Media.IS_PENDING,1);
                   Uri uri=getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,v);
-                  OutputStream out=getContentResolver().openOutputStream(uri); out.write(bytes); out.close();
-                  v.clear(); v.put(MediaStore.Video.Media.IS_PENDING,0); getContentResolver().update(uri,v,null,null);
-                } else { File dir=new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),"AlUmmah"); if(!dir.exists()) dir.mkdirs(); FileOutputStream fos=new FileOutputStream(new File(dir,fileName)); fos.write(bytes); fos.close(); }
-                Toast.makeText(this,"✅ Saved to Downloads/AlUmmah/"+fileName,Toast.LENGTH_LONG).show();
-              }catch(Exception e){ Toast.makeText(this,"❌ Save failed: "+e.getMessage(),Toast.LENGTH_LONG).show(); }
+                  OutputStream out=getContentResolver().openOutputStream(uri);
+                  out.write(bytes); out.close();
+                  v.clear(); v.put(MediaStore.Video.Media.IS_PENDING,0);
+                  getContentResolver().update(uri,v,null,null);
+                } else {
+                  File dir=new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),"AlUmmah");
+                  if(!dir.exists()) dir.mkdirs();
+                  FileOutputStream fos=new FileOutputStream(new File(dir,fileName));
+                  fos.write(bytes); fos.close();
+                }
+                Toast.makeText(this,"Saved to Downloads/AlUmmah/"+fileName,Toast.LENGTH_LONG).show();
+              }catch(Exception e){ Toast.makeText(this,"Save failed: "+e.getMessage(),Toast.LENGTH_LONG).show(); }
             }
           }
           JAVA
-      - run: chmod +x android/gradlew
-      - run: cd android && ./gradlew assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with: { name: Al-Ummah-Editor-APK, path: android/app/build/outputs/apk/debug/app-debug.apk }
+      - name: Build APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Al-Ummah-Editor-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
