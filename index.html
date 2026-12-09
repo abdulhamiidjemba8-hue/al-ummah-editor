@@ -313,7 +313,7 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
         output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
         error: e => console.log(e)
       });
-      await videoEncoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 2500000, framerate: 30 });
+     await videoEncoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 1800000, framerate: 30, latencyMode: 'quality' });
       if(hasAudio && window.AudioEncoder){
         audioEncoder = new AudioEncoder({
           output: (chunk,meta)=>muxer.addAudioChunk(chunk,meta),
@@ -334,18 +334,20 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
     let totalTime=0; let globalStart=performance.now();
     let frameCount=0;
 
-    async function pushFrame(){
-      if(useMp4){
-        // Grab canvas frame -> VideoFrame -> encoder
-        let bitmap = await createImageBitmap(canvas);
-        let vf = new VideoFrame(bitmap, { timestamp: frameCount * (1000000/30), duration: 1000000/30 });
-        bitmap.close();
-        if(videoEncoder.encodeQueueSize < 10) videoEncoder.encode(vf);
-        vf.close();
-        frameCount++;
-      }
-      await new Promise(r=>setTimeout(r,33));
-    }
+   async function pushFrame(){
+  if(useMp4){
+    // Wait if encoder is busy - don't skip frame
+    while(videoEncoder.encodeQueueSize > 5){ await new Promise(r=>setTimeout(r,5)); }
+    let bitmap = await createImageBitmap(canvas);
+    let vf = new VideoFrame(bitmap, { timestamp: frameCount * (1000000/30), duration: 1000000/30 });
+    bitmap.close();
+    videoEncoder.encode(vf);
+    vf.close();
+    frameCount++;
+  } else {
+    await new Promise(r=>setTimeout(r,33));
+  }
+}
 
     for(let ci=0; ci<visualClips.length; ci++){
       let c=visualClips[ci];
@@ -375,10 +377,15 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
         if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); }
 prevCtx.drawImage(canvas,0,0);
       } else if(c.type==='video'){
-        let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true;
-        await v.play().catch(()=>{});
-        let start=performance.now(); let vidDur=(v.duration||c._dur||5)*1000;
-        while(performance.now()-start<vidDur && !v.ended){
+       let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true; v.pause();
+await new Promise(r=>{ v.onloadedmetadata=r; v.onerror=r; });
+let vidDur=(v.duration||c._dur||5)*1000;
+let totalFrames=Math.floor(vidDur/1000*30);
+for(let fi=0; fi<totalFrames; fi++){
+  let targetTime=fi/30;
+  v.currentTime=targetTime;
+  await new Promise(r=>{ v.onseeked=r; setTimeout(r,30); });
+  let inClip=fi*33;
   let inClip=performance.now()-start;
   ctx.filter=filter;
   if(ci>0 && prevCanvas && inClip<500){
@@ -391,10 +398,10 @@ prevCtx.drawImage(canvas,0,0);
   drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
   let vf=getFade(elapsed,vidDur,elapsed,totalDurMs);
   if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
-          setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100));
-          await pushFrame();
-        }
-        try{v.pause()}catch(e){}
+          setBar(Math.min(95,((totalTime+fi*33)/(visualClips.length*durMs))*100));
+await pushFrame();
+}
+try{v.pause()}catch(e){}
   if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); }
 prevCtx.drawImage(canvas,0,0);
       }
