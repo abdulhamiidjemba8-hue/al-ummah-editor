@@ -98,6 +98,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <div class="toggle"><div><b>🕌 Islamic Background - Very Low</b><br><span>Soft calm background, fits every video</span></div><input type="checkbox" id="islamicBgOn" class="switch"></div>
     <div class="toggle"><div><b>🔇 Auto-Mute Video if Other Audio Exists</b><br><span>Music / Islamic BG on = video sound off</span></div><input type="checkbox" id="autoMuteVideo" class="switch"></div>
    <div class="toggle"><div><b>🎵 Added Audio / Music - ON / OFF</b><br><span>Music / audio file you added</span></div><input type="checkbox" id="musicAudioOn" class="switch"></div>
+      <div class="toggle"><div><b>✨ Fade Between Clips</b><br><span>Fade to black between videos / pictures</span></div><input type="checkbox" id="fadeOn" class="switch" checked></div>
     <div class="toggle"><div><b>🔊 Preview Sound</b><br><span>Sound while you watch preview</span></div><input type="checkbox" id="previewAudioOn" class="switch" checked onchange="applyPreviewAudio()"></div>
     <div class="toggle"><div><b>▶ YouTube Subscribe Button</b><br><span>Auto shows Subscribe</span></div><input type="checkbox" id="showYT" class="switch" checked onchange="updateLive()"></div>
     <label>Your YouTube Channel Name</label><input id="ytName" value="@AlUmmah" oninput="updateLive()">
@@ -263,7 +264,7 @@ async function renderLong(){
 async function render(){
   if(!clips.length){ setStatus('Add a video or picture first'); return; }
   let ov=document.getElementById('exportOverlay'); if(ov){ ov.style.display='flex'; }
-  let pv=document.getElementById('preview'); if(pv){ pv.pause(); pv.src=''; }
+  let pv=document.getElementById('preview'); if(pv){ pv.pause(); }
   document.getElementById('drawer').classList.remove('open');
   let visual=clips.filter(c=>c.type!=='audio'); if(!visual.length){ setStatus('Add a video or picture first'); if(ov) ov.style.display='none'; return; }
   setStatus('Preparing...'); setBar(5);
@@ -284,6 +285,7 @@ async function render(){
   let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
   let ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
   let lt=getLT(); let filter=document.getElementById('filter').value||'none';
+  let fadeOn=document.getElementById('fadeOn') ? document.getElementById('fadeOn').checked : true;
   let title=document.getElementById('textOverlay').value||''; let wm=document.getElementById('watermark').value||'Al Ummah';
   let logoText=document.getElementById('logoText').value||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
   let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
@@ -304,31 +306,38 @@ async function render(){
   let startTime=performance.now();
   for(let ci=0;ci<visual.length;ci++){
     let c=visual[ci]; let dur=c._dur||trimSec; let clipStart=visual.slice(0,ci).reduce((a,x)=>a+(x._dur||trimSec),0);
-       if(c.type==='video'){
+    if(c.type==='video'){
       await new Promise((resolve)=>{
         let v=document.createElement('video'); v.src=c.url; v.muted=true; v.playsInline=true; v.preload='auto';
         v.onloadedmetadata=async ()=>{
-          let frames=Math.ceil(dur*24);
-          for(let f=0; f<frames; f++){
-            let inClip=f/24;
-            let elapsed=clipStart+inClip;
-            try{
-              v.currentTime=Math.min(inClip, dur-0.05);
-              await new Promise(r=>{ let done=()=>{ v.removeEventListener('seeked',done); r(); }; v.addEventListener('seeked',done); setTimeout(done,120); });
-            }catch(e){}
-            if(v.readyState>=2){
+          try{ await v.play(); }catch(e){}
+          let lastTime=-1; let sameCount=0;
+          let draw=()=>{
+            let elapsed=(performance.now()-startTime)/1000; let inClip=elapsed-clipStart;
+            if(inClip>=dur){ try{ v.pause(); }catch(e){} resolve(); return; }
+            if(v.readyState>=2 && v.currentTime!==lastTime){
+              lastTime=v.currentTime; sameCount=0;
               ctx.filter=filter==='none'?'none':filter;
               let vw=v.videoWidth||W, vh=v.videoHeight||H; let scale=Math.max(W/vw, H/vh); let dw=vw*scale, dh=vh*scale;
               ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+                            if(fadeOn){
+                let fadeA=0;
+                if(inClip<0.4) fadeA=1-(inClip/0.4);
+                if(inClip>dur-0.4) fadeA=(inClip-(dur-0.4))/0.4;
+                if(fadeA>0){ ctx.fillStyle='rgba(0,0,0,'+fadeA+')'; ctx.fillRect(0,0,W,H); }
+              }
+              drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
             } else {
-              ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+              // Don't draw black - keep last good frame, just update overlays on top
+              // If video is stuck for too long, keep waiting, don't clear canvas
+              sameCount++;
             }
-            drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
             setBar(Math.min(95, (elapsed/totalDur)*100));
-            await new Promise(r=>setTimeout(r, 1000/24));
-          }
-          resolve();
+            requestAnimationFrame(draw);
+          };
+          requestAnimationFrame(draw);
         };
+        v.onerror=()=>{ resolve(); };
       });
     } else {
       let img=new Image(); img.src=c.url; await new Promise(r=>{ img.onload=r; img.onerror=r; });
