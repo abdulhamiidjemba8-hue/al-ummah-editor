@@ -26,9 +26,9 @@ jobs:
       - name: Install TypeScript
         run: npm install -D typescript@5
       - name: Add Android
-        run: npx --yes @capacitor/cli@6 cap add android || true
+        run: ./node_modules/.bin/cap add android || true
       - name: Sync Android
-        run: npx --yes @capacitor/cli@6 cap sync android
+        run: ./node_modules/.bin/cap sync android
       - name: Apply MainActivity Fix
         run: |
           cat > android/app/src/main/java/com/alummah/editor/MainActivity.java <<'JAVA'
