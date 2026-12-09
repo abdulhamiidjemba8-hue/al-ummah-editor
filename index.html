@@ -133,7 +133,12 @@ function renderTimeline(){let t=document.getElementById('timeline'); t.innerHTML
 function setStatus(m){document.getElementById('status').innerText=m}
 function setBar(p){document.getElementById('bar').style.width=p+'%'}
 function getLT(){return {show:document.getElementById('ltShow').checked,name:document.getElementById('ltName').value||'',company:document.getElementById('ltCompany').value||'',loc:document.getElementById('ltLocation').value||'',contact:document.getElementById('ltContact').value||'',msg:document.getElementById('ltMsg').value||'',style:document.getElementById('ltStyle').value}}
-function updateLive(){let lt=getLT(); let el=document.getElementById('liveLT'); el.style.display=lt.show?'block':'none'; document.getElementById('ltLiveName').innerText=lt.name||'Your Name'; document.getElementById('ltLiveSub').innerText=(lt.company?lt.company+' • ':'')+(lt.loc||''); document.getElementById('ltLiveMeta').innerText='📞 '+(lt.contact||'')+' • '+(lt.msg||''); document.getElementById('badgeYT').style.display=document.getElementById('showYT').checked?'block':'none'; document.getElementById('badgeTT').style.display=document.getElementById('showTT').checked?'block':'none'}
+function colorWordsHTML(text, color){
+  return '<span style="color:'+color+'">'+text+'</span>';
+}
+function updateLive(){let lt=getLT(); let el=document.getElementById('liveLT'); el.style.display=lt.show?'block':'none';document.getElementById('ltLiveName').innerHTML=colorWordsHTML(lt.name||'Your Name', '#FDE68A');
+document.getElementById('ltLiveSub').innerHTML=colorWordsHTML((lt.company?lt.company+' • ':'')+(lt.loc||''), '#FFFFFF');
+document.getElementById('ltLiveMeta').innerHTML=colorWordsHTML('📞 '+(lt.contact||'')+' • '+(lt.msg||''), '#A7F3D0'); document.getElementById('badgeYT').style.display=document.getElementById('showYT').checked?'block':'none'; document.getElementById('badgeTT').style.display=document.getElementById('showTT').checked?'block':'none'}
 function saveSettings(){try{let d={lt:getLT(),yt:document.getElementById('ytName').value,tt:document.getElementById('ttName').value,wm:document.getElementById('watermark').value}; localStorage.setItem('alummah',JSON.stringify(d))}catch(e){}}
 function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); if(!d) return; if(d.lt){document.getElementById('ltName').value=d.lt.name; document.getElementById('ltCompany').value=d.lt.company; document.getElementById('ltLocation').value=d.lt.loc; document.getElementById('ltContact').value=d.lt.contact; document.getElementById('ltMsg').value=d.lt.msg; document.getElementById('ltStyle').value=d.lt.style; document.getElementById('ltShow').checked=d.lt.show} if(d.yt) document.getElementById('ytName').value=d.yt; if(d.tt) document.getElementById('ttName').value=d.tt; if(d.wm) document.getElementById('watermark').value=d.wm}catch(e){}}
 loadSettings(); updateLive();
@@ -479,32 +484,18 @@ allocationSize: planar.byteLength
 }
 function drawCover(ctx,src,W,H){ let sw=src.videoWidth||src.naturalWidth||src.width, sh=src.videoHeight||src.naturalHeight||src.height; if(!sw||!sh){ctx.drawImage(src,0,0,W,H); return} let scale=Math.max(W/sw,H/sh); let nw=sw*scale, nh=sh*scale; ctx.drawImage(src,(W-nw)/2,(H-nh)/2,nw,nh) }
 function drawUgandaFlag(ctx,x,y,w,h){
-  // Uganda flag: Black - Yellow - Red stripes
   let colors=['#000000','#FCDC00','#D90000','#000000','#FCDC00','#D90000'];
   let sh=h/6;
   for(let i=0;i<6;i++){ ctx.fillStyle=colors[i]; ctx.fillRect(x,y+i*sh,w,sh+1); }
-  // White circle in middle + crane dot
-  ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.28,0,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='#000000'; ctx.font='900 '+(h*0.3)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText('🦩',x+w/2,y+h/2+h*0.12);
+  // White circle - NO emoji, just dot
+  ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.30,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#000000'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.10,0,0,Math.PI*2); ctx.fill();
+  // White border so flag is visible on any background
+  ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
 }
-function drawColorWords(ctx, text, x, y){
-  // Every word = different TEXT color + different BACKGROUND color
-  let txtColors=['#000000','#000000','#FFFFFF','#FFFFFF','#000000','#FFFFFF','#000000','#FFFFFF','#000000','#FFFFFF'];
-  let bgColors=['#FDE68A','#86EFAC','#FCA5A5','#93C5FD','#E879F9','#FDBA74','#67E8F9','#F9A8D4','#A7F3D0','#FFFFFF'];
-  let words=text.split(' ');
-  let cx=x;
-  words.forEach((w,i)=>{
-    let ww=ctx.measureText(w).width;
-    let bg=bgColors[i % bgColors.length];
-    // Background box behind word
-    ctx.fillStyle=bg;
-    roundRect(ctx, cx-5, y-26, ww+10, 32, 8); ctx.fill();
-    // Text on top
-    ctx.fillStyle=txtColors[i % txtColors.length];
-    ctx.fillText(w, cx, y);
-    cx += ww + ctx.measureText(' ').width + 8; // gap between boxes
-  });
-  return cx;
+function drawSentence(ctx, text, x, y, color){
+  ctx.fillStyle=color;
+  ctx.fillText(text, x, y);
 }
 function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalEst){
   // --- LOGO TOP-RIGHT + SLIDE-IN ---
@@ -523,7 +514,7 @@ function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,t
   ctx.fillStyle='#0B6E4F'; ctx.font='900 11px sans-serif'; ctx.textAlign='center';
  ctx.fillText('AL.UMMAH ISLAMIC DAAWA',lx+98,ly+62);
 ctx.fillText('ASSOCIATION UGANDA',lx+98,ly+78);
-drawUgandaFlag(ctx,lx+98+82,ly+66,22,13);
+drawUgandaFlag(ctx,lx+168,ly+62,22,14);
   ctx.restore();
   if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(0,0,W-220,78); ctx.fillStyle='#fff'; ctx.font='bold 34px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,50); }
   let y=110; if(text) y=130;
@@ -545,15 +536,16 @@ if(lt.style==='white'){ color='#0B6E4F'; bg='rgba(255,255,255,0.96)'; txt='#0000
 ctx.fillStyle=bg; roundRect(ctx,18,boxY,W-36,boxH,18); ctx.fill();
     ctx.fillStyle=color; ctx.fillRect(18,boxY,10,boxH);
     ctx.textAlign='left';
-    ctx.font='900 40px sans-serif'; drawColorWords(ctx, lt.name||'', pad+16, boxY+58);
+    ctx.font='900 40px sans-serif'; drawSentence(ctx, lt.name||'', pad+16, boxY+58, '#FDE68A'); // Name = GOLD - 1 color
 ctx.fillStyle=sub; ctx.font='700 22px sans-serif';
 let cleanCompany=(lt.company||'').replace(/🇺🇬|🇺|🇬/g,'').trim();
 let line2=cleanCompany; if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc;
-let endX=drawColorWords(ctx, line2, pad+16, boxY+102);
+drawSentence(ctx, line2, pad+16, boxY+102, '#FFFFFF'); // Company = WHITE - 1 color
+let tw=ctx.measureText(line2).width;
 // Draw real Uganda flag after company text
 let tw=endX-(pad+16);
-if((lt.company||'').indexOf('🇺🇬')!==-1 || (lt.company||'').toLowerCase().indexOf('uganda')!==-1){ drawUgandaFlag(ctx,pad+16+tw+10,boxY+82,44,26); }
-    ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; drawColorWords(ctx, line3, pad+16, boxY+148);
+if((lt.company||'').toLowerCase().indexOf('uganda')!==-1){ drawUgandaFlag(ctx,W-78,boxY+78,52,30); }
+  ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; drawSentence(ctx, line3, pad+16, boxY+148, '#A7F3D0'); // Phone + Message = MINT GREEN - 1 color
     ctx.fillStyle=color; ctx.fillRect(pad+16,boxY+168,W-36-pad*2-16,4);
   }
 }
