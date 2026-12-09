@@ -11,13 +11,15 @@ body{margin:0;background:#0b0b0f;color:#fff;font-family:system-ui,sans-serif;pad
 header{padding:12px 10px;text-align:center;background:#0B6E4F;font-weight:900;font-size:19px;position:sticky;top:0;z-index:20}
 header small{display:block;font-size:11px;font-weight:600;opacity:.9;letter-spacing:1px}
 #stage{position:relative;background:#000}
-#preview{width:100%;aspect-ratio:9/16;background:#000;object-fit:contain;display:block}
+#preview{width:100%;aspect-ratio:9/16;background:#000;object-fit:contain;display:block;will-change:transform}
 #preview.wide{aspect-ratio:16/9}
-#liveLT{position:absolute;left:12px;right:12px;bottom:78px;pointer-events:none;display:none}
-#liveLT .box{background:transparent;border-left:none;border-radius:14px;padding:6px;box-shadow:none}
-#liveLT .name{font-size:32px;font-weight:900;line-height:1.05}
-#liveLT .sub{font-size:19px;font-weight:700;margin-top:7px;color:#E5E7EB}
-#liveLT .meta{font-size:16px;margin-top:5px;color:#D1D5DB}
+#liveLT{position:absolute;left:10px;bottom:78px;max-width:92%;pointer-events:none;display:none;z-index:9}
+#liveLT .box{display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:transparent;padding:0;box-shadow:none}
+#liveLT .name{font-size:26px;font-weight:900;line-height:1.1}
+#liveLT .sub{font-size:16px;font-weight:800;line-height:1.2}
+#liveLT .meta{font-size:14px;font-weight:700;line-height:1.2}
+#previewLogo{position:absolute;top:10px;right:10px;background:#fff;color:#0B6E4F;border-radius:12px;padding:6px 8px;text-align:center;font-size:10px;font-weight:900;line-height:1.3;z-index:10;display:flex;flex-direction:column;align-items:center;gap:3px;max-width:130px}
+#previewLogo img{width:38px;height:38px;object-fit:cover;border-radius:50%;display:block}
 #liveBadge{position:absolute;top:48px;left:10px;display:flex;gap:6px;z-index:10}
 .pill{font-size:12px;font-weight:800;padding:7px 10px;border-radius:999px}
 .pill.yt{background:#FF0000}.pill.tt{background:#000;border:1px solid #fff}
@@ -54,9 +56,9 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <body>
 <header>🕌 AL UMMAH EDITOR <small>PROFESSIONAL • HALAL EDITING</small></header>
 <div id="stage">
-  <video id="preview" controls playsinline></video>
+  <video id="preview" controls playsinline preload="auto"></video>
   <div id="liveLT"><div class="box"><div class="name" id="ltLiveName">Your Name</div><div class="sub" id="ltLiveSub">Company • Location</div><div class="meta" id="ltLiveMeta">📞 Contact • Message</div></div></div>
-  <div id="previewLogo" style="position:absolute;top:10px;right:10px;background:#fff;color:#0B6E4F;border-radius:12px;padding:6px 8px;text-align:center;font-size:10px;font-weight:900;line-height:1.3;z-index:10;display:block"><img src="profile.jpg" style="width:38px;height:38px;object-fit:contain;border-radius:50%;display:block;margin:0 auto 3px" onerror="this.style.display='none'"><span>AL.UMMAH ISLAMIC DAAWA<br>ASSOCIATION UGANDA 🇺🇬</span></div>
+  <div id="previewLogo"><img id="logoImgEl" src="profile.jpg" onerror="this.style.display='none'"><span id="logoTextEl">AL.UMMAH ISLAMIC DAAWA<br>ASSOCIATION UGANDA 🇺🇬</span></div>
   <button id="muteVideoBtn" onclick="toggleMuteVideo()" style="position:absolute;top:10px;left:10px;width:auto;padding:7px 10px;border-radius:999px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;font-weight:800;z-index:10">🔊 Video Sound: ON</button>
   <div id="liveBadge"><span class="pill yt" id="badgeYT">▶ Subscribe</span><span class="pill tt" id="badgeTT">♪ Follow</span></div>
 </div>
@@ -91,7 +93,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
     <label>Text on Video - Top Title</label><input id="textOverlay" placeholder="e.g. NEW VIDEO TODAY">
     <label>Watermark</label><input id="watermark" value="Al Ummah">
     <label>Logo - Top Right Corner</label><input type="file" id="logoInput" accept="image/*">
-    <label>Logo Text Below Logo</label><input id="logoText" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬">
+    <label>Logo Text Below Logo</label><input id="logoText" value="AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬" oninput="updateLive()">
     <div class="toggle"><div><b>🔊 Video Sound - ON / OFF</b><br><span>Original sound from added video</span></div><input type="checkbox" id="videoAudioOn" class="switch" checked></div>
     <div class="toggle"><div><b>🕌 Islamic Background - Very Low</b><br><span>Soft calm background, fits every video</span></div><input type="checkbox" id="islamicBgOn" class="switch" checked></div>
     <div class="toggle"><div><b>🔇 Auto-Mute Video if Other Audio Exists</b><br><span>Music / Islamic BG on = video sound off</span></div><input type="checkbox" id="autoMuteVideo" class="switch" checked></div>
@@ -117,11 +119,12 @@ function openLT(){document.getElementById('ltModal').classList.add('open')}
 function closeLT(){document.getElementById('ltModal').classList.remove('open'); saveSettings(); updateLive()}
 function clearLT(){['ltName','ltCompany','ltLocation','ltContact','ltMsg'].forEach(id=>document.getElementById(id).value=''); updateLive(); saveSettings()}
 function changeFormat(){let f=document.getElementById('format').value; document.getElementById('preview').classList.toggle('wide', f==='youtube')}
+function toggleMuteVideo(){let c=document.getElementById('videoAudioOn'); c.checked=!c.checked; document.getElementById('muteVideoBtn').innerText=c.checked?'🔊 Video Sound: ON':'🔇 Video Sound: OFF'; let p=document.getElementById('preview'); p.muted=!c.checked;}
 function pickType(t){currentPick=t; let f=document.getElementById('fileInput'); f.value=''; if(t==='video') f.accept='video/*'; if(t==='image') f.accept='image/*'; if(t==='audio') f.accept='audio/*'; closeAdd(); setTimeout(()=>f.click(),150)}
 document.getElementById('fileInput').onchange=e=>{
   for(let f of e.target.files){ let type=currentPick; if(f.type.startsWith('video')) type='video'; if(f.type.startsWith('image')) type='image'; if(f.type.startsWith('audio')) type='audio'; clips.push({file:f,url:URL.createObjectURL(f),type}); }
   renderTimeline(); setStatus(clips.length+' files added. Open drawer and tap START JOB.');
-  let first=clips.find(c=>c.type!=='audio'); if(first){let p=document.getElementById('preview'); p.src=first.url; p.muted=!document.getElementById('previewAudioOn').checked; p.play().catch(()=>{})}
+  let first=clips.find(c=>c.type!=='audio'); if(first){let p=document.getElementById('preview'); p.pause(); p.src=first.url; p.preload='auto'; p.muted=!document.getElementById('previewAudioOn').checked; p.load(); p.play().catch(()=>{})}
   openDrawer();
 };
 function applyPreviewAudio(){let p=document.getElementById('preview'); p.muted=!document.getElementById('previewAudioOn').checked}
@@ -130,241 +133,188 @@ function setStatus(m){document.getElementById('status').innerText=m}
 function setBar(p){document.getElementById('bar').style.width=p+'%'}
 function getLT(){return {show:document.getElementById('ltShow').checked,name:document.getElementById('ltName').value||'',company:document.getElementById('ltCompany').value||'',loc:document.getElementById('ltLocation').value||'',contact:document.getElementById('ltContact').value||'',msg:document.getElementById('ltMsg').value||'',style:document.getElementById('ltStyle').value}}
 function colorWordsHTML(text, color, bg){
-  return '<span style="color:'+color+';background:'+bg+';padding:4px 10px;border-radius:8px;display:block;margin:2px 0">'+text+'</span>';
+  return '<span style="display:inline-block;width:auto;max-width:100%;color:'+color+';background:'+bg+';padding:5px 10px;border-radius:10px;white-space:normal;box-shadow:0 2px 8px rgba(0,0,0,.35)">'+text+'</span>';
 }
-function updateLive(){let lt=getLT(); let el=document.getElementById('liveLT'); el.style.display=lt.show?'block':'none'; document.getElementById('ltLiveName').innerHTML=colorWordsHTML(lt.name||'Your Name', '#000000', '#FDE68A'); document.getElementById('ltLiveSub').innerHTML=colorWordsHTML((lt.company?lt.company+' • ':'')+(lt.loc||''), '#FFFFFF', '#111827'); document.getElementById('ltLiveMeta').innerHTML=colorWordsHTML('📞 '+(lt.contact||'')+' • '+(lt.msg||''), '#000000', '#A7F3D0'); document.getElementById('badgeYT').style.display=document.getElementById('showYT').checked?'block':'none'; document.getElementById('badgeTT').style.display=document.getElementById('showTT').checked?'block':'none'}
-function saveSettings(){try{let d={lt:getLT(),yt:document.getElementById('ytName').value,tt:document.getElementById('ttName').value,wm:document.getElementById('watermark').value}; localStorage.setItem('alummah',JSON.stringify(d))}catch(e){}}
-function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); if(!d) return; if(d.lt){document.getElementById('ltName').value=d.lt.name; document.getElementById('ltCompany').value=d.lt.company; document.getElementById('ltLocation').value=d.lt.loc; document.getElementById('ltContact').value=d.lt.contact; document.getElementById('ltMsg').value=d.lt.msg; document.getElementById('ltStyle').value=d.lt.style; document.getElementById('ltShow').checked=d.lt.show} if(d.yt) document.getElementById('ytName').value=d.yt; if(d.tt) document.getElementById('ttName').value=d.tt; if(d.wm) document.getElementById('watermark').value=d.wm}catch(e){}}
+function updateLive(){
+  let lt=getLT(); let el=document.getElementById('liveLT'); el.style.display=lt.show?'block':'none';
+  document.getElementById('ltLiveName').innerHTML=colorWordsHTML(lt.name||'Your Name', '#111827', '#FEF08A');
+  let companyText=(lt.company||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬');
+  if(lt.loc && !companyText.includes(lt.loc)) companyText+=' • '+lt.loc;
+  document.getElementById('ltLiveSub').innerHTML=colorWordsHTML(companyText, '#FFFFFF', '#0B6E4F');
+  document.getElementById('ltLiveMeta').innerHTML=colorWordsHTML('📞 '+(lt.contact||'')+' • '+(lt.msg||''), '#111827', '#BFDBFE');
+  document.getElementById('badgeYT').style.display=document.getElementById('showYT').checked?'block':'none';
+  document.getElementById('badgeTT').style.display=document.getElementById('showTT').checked?'block':'none';
+  let ltEl=document.getElementById('logoTextEl'); if(ltEl) ltEl.innerHTML=(document.getElementById('logoText').value||'AL.UMMAH ISLAMIC DAAWA<br>ASSOCIATION UGANDA 🇺🇬');
+}
+function saveSettings(){try{let d={lt:getLT(),yt:document.getElementById('ytName').value,tt:document.getElementById('ttName').value,wm:document.getElementById('watermark').value,logoText:document.getElementById('logoText').value}; localStorage.setItem('alummah',JSON.stringify(d))}catch(e){}}
+function loadSettings(){try{let d=JSON.parse(localStorage.getItem('alummah')); if(!d) return; if(d.lt){document.getElementById('ltName').value=d.lt.name; document.getElementById('ltCompany').value=d.lt.company; document.getElementById('ltLocation').value=d.lt.loc; document.getElementById('ltContact').value=d.lt.contact; document.getElementById('ltMsg').value=d.lt.msg; document.getElementById('ltStyle').value=d.lt.style; document.getElementById('ltShow').checked=d.lt.show} if(d.yt) document.getElementById('ytName').value=d.yt; if(d.tt) document.getElementById('ttName').value=d.tt; if(d.wm) document.getElementById('watermark').value=d.wm; if(d.logoText) document.getElementById('logoText').value=d.logoText}catch(e){}}
 loadSettings(); updateLive();
-document.getElementById('previewLogo').style.display='block';
+function buildIslamicBg(totalSec, sr){
+  let len=Math.floor(totalSec*sr); let out=new Float32Array(len);
+  for(let n=0;n<len;n++){ let t=n/sr; let v=Math.sin(2*Math.PI*220*t)*0.04+Math.sin(2*Math.PI*330*t)*0.03+Math.sin(2*Math.PI*440*t)*0.02; let env=0.7+0.3*Math.sin(2*Math.PI*0.05*t); out[n]=v*env; }
+  return out;
+}
+function applyAudioFade(buf, sr){ let fadeLen=Math.floor(0.4*sr); for(let ch=0;ch<2;ch++){ let d=buf.getChannelData(ch); for(let n=0;n<fadeLen && n<d.length;n++){ d[n]*=n/fadeLen; } } }
 async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn){
-  let autoMute = document.getElementById('autoMuteVideo') ? document.getElementById('autoMuteVideo').checked : true;
-  let hasOtherAudio = (musicAudioOn && clips.some(x=>x.type==='audio')) || (document.getElementById('islamicBgOn') && document.getElementById('islamicBgOn').checked);
-  if(autoMute && hasOtherAudio){ videoAudioOn = false; }
+  let autoMute=document.getElementById('autoMuteVideo')?document.getElementById('autoMuteVideo').checked:true;
+  let hasOtherAudio=(musicAudioOn && clips.some(x=>x.type==='audio')) || (document.getElementById('islamicBgOn') && document.getElementById('islamicBgOn').checked);
+  if(autoMute && hasOtherAudio){ videoAudioOn=false; }
   try{
-    let AC = window.AudioContext || window.webkitAudioContext;
-    if(!AC || !window.AudioEncoder) return null;
-    let ctx = new AC(); let sr = 44100;
-    let totalSec = 0; let perClip = [];
-    for(let c of visualClips){ let d = c._dur || trimSec; perClip.push(d); totalSec += d; }
-    if(totalSec <= 0) return null;
-    let master = ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
-    let L = master.getChannelData(0), R = master.getChannelData(1);
-    let offsetSec = 0;
+    let AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    let ctx=new AC(); let sr=44100; let totalSec=0; let perClip=[];
+    for(let c of visualClips){ let d=c._dur||trimSec; perClip.push(d); totalSec+=d; }
+    if(totalSec<=0) return null;
+    let master=ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
+    let L=master.getChannelData(0), R=master.getChannelData(1); let offsetSec=0;
     for(let i=0;i<visualClips.length;i++){
-      let c = visualClips[i]; let dur = perClip[i];
+      let c=visualClips[i]; let dur=perClip[i];
       if(c.type==='video' && videoAudioOn){
-        try{
-          let ab = await (await fetch(c.url)).arrayBuffer();
-          let buf = await ctx.decodeAudioData(ab.slice(0));
-          let len = Math.min(buf.length, Math.floor(dur*sr));
-          for(let ch=0; ch<2; ch++){
-            let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
-            let dst = ch===0?L:R; let start = Math.floor(offsetSec*sr);
-            for(let n=0;n<len;n++){ if(start+n < dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; dst[start+n] += src[n]*0.9*fade; } }
-          }
+        try{ let ab=await (await fetch(c.url)).arrayBuffer(); let buf=await ctx.decodeAudioData(ab.slice(0)); let len=Math.min(buf.length, Math.floor(dur*sr));
+          for(let ch=0;ch<2;ch++){ let src=buf.getChannelData(Math.min(ch, buf.numberOfChannels-1)); let dst=ch===0?L:R; let start=Math.floor(offsetSec*sr); for(let n=0;n<len;n++){ if(start+n<dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; dst[start+n]+=src[n]*0.9*fade; } } }
         }catch(e){}
       }
-      offsetSec += dur;
+      offsetSec+=dur;
     }
-    let bgOn=document.getElementById('islamicBgOn') ? document.getElementById('islamicBgOn').checked : true;
-    if(bgOn){ let bg = buildIslamicBg(totalSec, sr); for(let n=0;n<L.length;n++){ L[n]+=bg[n]; R[n]+=bg[n]; } }
+    let bgOn=document.getElementById('islamicBgOn')?document.getElementById('islamicBgOn').checked:true;
+    if(bgOn){ let bg=buildIslamicBg(totalSec, sr); for(let n=0;n<L.length;n++){ L[n]+=bg[n]; R[n]+=bg[n]; } }
     if(musicAudioOn){
       for(let mc of clips.filter(x=>x.type==='audio')){
-        try{
-          let ab = await (await fetch(mc.url)).arrayBuffer();
-          let buf = await ctx.decodeAudioData(ab.slice(0));
-          let pos = 0;
-          while(pos < L.length){
-            for(let ch=0; ch<2; ch++){
-              let src = buf.getChannelData(Math.min(ch, buf.numberOfChannels-1));
-              let dst = ch===0?L:R;
-              for(let n=0; n<src.length && pos+n < dst.length; n++){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(pos+n<fadeLen) fade=(pos+n)/fadeLen; dst[pos+n] += src[n]*0.6*fade; }
-            }
-            pos += buf.length; if(buf.length===0) break;
-          }
+        try{ let ab=await (await fetch(mc.url)).arrayBuffer(); let buf=await ctx.decodeAudioData(ab.slice(0)); let pos=0;
+          while(pos<L.length){ for(let ch=0;ch<2;ch++){ let src=buf.getChannelData(Math.min(ch, buf.numberOfChannels-1)); let dst=ch===0?L:R; for(let n=0;n<src.length && pos+n<dst.length;n++){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(pos+n<fadeLen) fade=(pos+n)/fadeLen; dst[pos+n]+=src[n]*0.6*fade; } } pos+=buf.length; if(buf.length===0) break; }
         }catch(e){}
       }
     }
-    let peak = 0.01;
-    for(let n=0;n<L.length;n++){ peak = Math.max(peak, Math.abs(L[n]), Math.abs(R[n])); }
-    if(peak > 1){ let g = 0.95/peak; for(let n=0;n<L.length;n++){ L[n]*=g; R[n]*=g; } }
-    applyAudioFade(master, sr);
-    try{ await ctx.close(); }catch(e){}
-    return { buffer: master, sampleRate: sr };
+    let peak=0.01; for(let n=0;n<L.length;n++){ peak=Math.max(peak, Math.abs(L[n]), Math.abs(R[n])); }
+    if(peak>1){ let g=0.95/peak; for(let n=0;n<L.length;n++){ L[n]*=g; R[n]*=g; } }
+    applyAudioFade(master, sr); try{ await ctx.close(); }catch(e){}
+    return {buffer:master, sampleRate:sr};
   }catch(e){ return null; }
 }
 let logoImg=null;
-(function(){ let img=new Image(); img.src='profile.jpg'; img.onload=()=>{ logoImg=img; }; })();
+(function(){ let img=new Image(); img.src='profile.jpg'; img.onload=()=>{ logoImg=img; let p=document.getElementById('logoImgEl'); if(p){p.src='profile.jpg'; p.style.display='block';} }; })();
 document.getElementById('logoInput').onchange=e=>{
-  let f=e.target.files[0]; if(!f) return;
-  let img=new Image(); img.src=URL.createObjectURL(f);
-  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅'); let p=document.querySelector('#previewLogo img'); if(p) p.src=img.src; document.getElementById('previewLogo').style.display='block';};
+  let f=e.target.files[0]; if(!f) return; let url=URL.createObjectURL(f); let img=new Image(); img.src=url;
+  img.onload=()=>{logoImg=img; setStatus('Logo loaded ✅'); let p=document.getElementById('logoImgEl'); if(p){p.src=url; p.style.display='block';} document.getElementById('previewLogo').style.display='flex';};
 };
 async function getRealDur(c){
   if(c.type==='image') return (parseInt(document.getElementById('trimSec').value)||5);
   return new Promise(res=>{ let v=document.createElement('video'); v.src=c.url; v.preload='metadata'; v.onloadedmetadata=()=>res(v.duration||5); v.onerror=()=>res(5); });
 }
-let prevCanvas=null, prevCtx=null;
-function getFade(elapsed, durMs, totalElapsed, totalDurMs){ let f=1; if(totalElapsed < 400) f = totalElapsed/400; return f; }
-function applyAudioFade(buf, sr){ let fadeLen = Math.floor(0.4*sr); for(let ch=0; ch<2; ch++){ let d = buf.getChannelData(ch); for(let n=0;n<fadeLen && n<d.length;n++){ d[n] *= n/fadeLen; } } }
-function buildIslamicBg(totalSec, sr){
-  let bufLen = Math.floor(totalSec*sr); let buf = new Float32Array(bufLen);
-  let chords = [[110,164.81,220],[87.31,130.81,174.61],[98,146.83,196],[98,123.47,196]];
-  for(let n=0;n<bufLen;n++){ let t=n/sr; let ci=Math.floor(t/8)%4; let chord=chords[ci]; let v=0; for(let f of chord){ v += Math.sin(2*Math.PI*f*t)*0.33; } let swell = 0.5 + 0.5*Math.sin(2*Math.PI*t/8 - Math.PI/2); v += Math.sin(2*Math.PI*440*t)*0.02*Math.sin(2*Math.PI*t/16); buf[n]=v*0.04*swell; }
-  return buf;
+function drawRoundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function drawLTOnCanvas(ctx,W,H,lt,elapsed,totalDur){
+  let show=true; let ltTime=document.getElementById('ltTime').value;
+  if(ltTime==='first5' && elapsed>5) show=false;
+  if(ltTime==='last5' && elapsed<totalDur-5) show=false;
+  if(!lt.show || !show) return;
+  let pad=14; let x=18; let y=H-190;
+  let lines=[
+    {text:lt.name||'Your Name', font:'900 30px system-ui', color:'#111827', bg:'#FEF08A'},
+    {text:((lt.company||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬')+(lt.loc?' • '+lt.loc:'')), font:'800 19px system-ui', color:'#FFFFFF', bg:'#0B6E4F'},
+    {text:'📞 '+(lt.contact||'')+' • '+(lt.msg||''), font:'700 16px system-ui', color:'#111827', bg:'#BFDBFE'}
+  ];
+  ctx.textBaseline='middle';
+  lines.forEach(l=>{
+    ctx.font=l.font; let tw=ctx.measureText(l.text).width; let bw=Math.min(tw+20, W-36); let bh=38;
+    ctx.fillStyle=l.bg; drawRoundRect(ctx,x,y,bw,bh,10); ctx.fill();
+    ctx.fillStyle=l.color; ctx.fillText(l.text, x+10, y+bh/2+1);
+    y+=bh+6;
+  });
 }
-function toggleMuteVideo(){ let c=document.getElementById('videoAudioOn'); c.checked=!c.checked; updateMuteBtn(); }
-function updateMuteBtn(){ let on=document.getElementById('videoAudioOn').checked; let b=document.getElementById('muteVideoBtn'); if(b) b.innerText = on ? '🔊 Video Sound: ON' : '🔇 Video Sound: MUTED'; let p=document.getElementById('preview'); if(p) p.muted = !document.getElementById('previewAudioOn').checked || !on; }
+function drawLogoOnCanvas(ctx,W,logoText){
+  let boxW=150, boxH=78, x=W-boxW-12, y=12;
+  ctx.fillStyle='#FFFFFF'; drawRoundRect(ctx,x,y,boxW,boxH,12); ctx.fill();
+  if(logoImg){ try{ let s=36; ctx.save(); ctx.beginPath(); ctx.arc(x+boxW/2, y+24, 18, 0, Math.PI*2); ctx.clip(); ctx.drawImage(logoImg, x+boxW/2-18, y+6, 36, 36); ctx.restore(); }catch(e){} }
+  ctx.fillStyle='#0B6E4F'; ctx.font='900 9px system-ui'; ctx.textAlign='center';
+  let parts=(logoText||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬').split('\n');
+  ctx.fillText('AL.UMMAH ISLAMIC DAAWA', x+boxW/2, y+56);
+  ctx.fillText('ASSOCIATION UGANDA 🇺🇬', x+boxW/2, y+68);
+  ctx.textAlign='left';
+}
 async function render(){
-  if(!clips.length){alert('Add media first');return}
+  if(!clips.length){ setStatus('Add a video or picture first'); return; }
+  let visual=clips.filter(c=>c.type!=='audio'); if(!visual.length){ setStatus('Add a video or picture first'); return; }
+  setStatus('Preparing...'); setBar(5);
+  let trimSec=parseInt(document.getElementById('trimSec').value)||5;
+  for(let c of visual){ c._dur=await getRealDur(c); }
+  let totalDur=visual.reduce((a,c)=>a+(c._dur||trimSec),0);
+  let isYT=document.getElementById('format').value==='youtube';
+  let W=isYT?1280:720, H=isYT?720:1280;
+  let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
+  let ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  let lt=getLT(); let filter=document.getElementById('filter').value||'none';
+  let title=document.getElementById('textOverlay').value||''; let wm=document.getElementById('watermark').value||'Al Ummah';
+  let logoText=document.getElementById('logoText').value||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
+  let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
+  let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
+  let masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
+  let stream=canvas.captureStream(30);
+  let rec=null; let chunks=[];
   try{
-    setStatus('Starting MP4 export... please wait, do not close app');
-    let format=document.getElementById('format').value;
-    let W=format==='tiktok'?720:1280, H=format==='tiktok'?1280:720;
-    let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
-    let ctx=canvas.getContext('2d');
-    let trimSec=parseInt(document.getElementById('trimSec').value)||5;
-    let filter=document.getElementById('filter').value;
-    let text=document.getElementById('textOverlay').value;
-    let wm=document.getElementById('watermark').value||'Al Ummah';
-    let lt=getLT(); let showYT=document.getElementById('showYT').checked; let showTT=document.getElementById('showTT').checked;
-    let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
-    let videoAudioOn=document.getElementById('videoAudioOn').checked;
-    let musicAudioOn=document.getElementById('musicAudioOn').checked;
-    let ltTime=document.getElementById('ltTime').value;
-    let visualClips = clips.filter(c=>c.type!=='audio');
-    for(let c of visualClips){ c._dur = await getRealDur(c); }
-    let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
-    setStatus('Preparing sound... 1/3');
-    let masterAudio = await buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn);
-    let hasAudio = !!(masterAudio && masterAudio.buffer);
-    let muxer = null; let videoEncoder = null; let audioEncoder = null;
-    let useMp4 = (window.Mp4Muxer && window.VideoEncoder);
-    let chunks = []; let rec = null; let stream = null;
-    if(useMp4){
-      let muxOpts = { target: new window.Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' };
-      if(hasAudio){ muxOpts.audio = { codec:'aac', sampleRate:44100, numberOfChannels:2 }; }
-      muxer = new window.Mp4Muxer.Muxer(muxOpts);
-      videoEncoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => console.log(e) });
-      await videoEncoder.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 1800000, framerate: 30, latencyMode: 'quality' });
-      if(hasAudio && window.AudioEncoder){ audioEncoder = new AudioEncoder({ output: (chunk,meta)=>muxer.addAudioChunk(chunk,meta), error: e=>console.log(e) }); await audioEncoder.configure({ codec:'mp4a.40.2', sampleRate:44100, numberOfChannels:2, bitrate:128000 }); }
-    } else {
-      stream = canvas.captureStream(30);
-      let mime = ['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-      rec = new MediaRecorder(stream,{mimeType:mime||undefined, videoBitsPerSecond:2500000});
-      rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data)};
-      rec.start(500);
-    }
-    let totalTime=0; let globalStart=performance.now(); let frameCount=0;
-    async function pushFrame(){
-      if(useMp4){
-        while(videoEncoder.encodeQueueSize > 5){ await new Promise(r=>setTimeout(r,5)); }
-        let bitmap = await createImageBitmap(canvas);
-        let vf = new VideoFrame(bitmap, { timestamp: frameCount * (1000000/30), duration: 1000000/30 });
-        bitmap.close(); videoEncoder.encode(vf); vf.close(); frameCount++;
-      } else { await new Promise(r=>setTimeout(r,33)); }
-    }
-    for(let ci=0; ci<visualClips.length; ci++){
-      let c=visualClips[ci]; let durMs=c._dur*1000;
-      if(c.type==='image'){
-        let img=new Image(); img.src=c.url; await new Promise(r=>{img.onload=r; img.onerror=r});
-        let start=performance.now();
-        while(performance.now()-start<durMs){
-          let inClip=performance.now()-start; let elapsedImg=totalTime + inClip;
-          ctx.filter=filter;
-          if(ci>0 && prevCanvas && inClip<500){ ctx.globalAlpha=1; ctx.drawImage(prevCanvas,0,0); ctx.globalAlpha=inClip/500; drawCover(ctx,img,W,H); ctx.globalAlpha=1; } else { drawCover(ctx,img,W,H); }
-          ctx.filter='none'; let elapsed=elapsedImg; drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
-          let vf=getFade(elapsed,durMs,elapsed,totalDurMs); if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
-          setBar(Math.min(95,((totalTime+performance.now()-start)/(clips.length*durMs))*100)); await pushFrame();
-        }
-        totalTime+=durMs; if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); } prevCtx.drawImage(canvas,0,0);
-      } else if(c.type==='video'){
-        let v=document.createElement('video'); v.src=c.url; v.playsInline=true; v.muted=true; v.pause();
-        await new Promise(r=>{ v.onloadedmetadata=r; v.onerror=r; });
-        let vidDur=(v.duration||c._dur||5)*1000; let totalFrames=Math.floor(vidDur/1000*30);
-        for(let fi=0; fi<totalFrames; fi++){
-          v.currentTime=fi/30; await new Promise(r=>{ v.onseeked=()=>r(); setTimeout(r,40); });
-          let inClip=fi*33; let elapsed=totalTime + inClip;
-          ctx.filter=filter;
-          if(ci>0 && prevCanvas && inClip<500){ ctx.globalAlpha=1; ctx.drawImage(prevCanvas,0,0); ctx.globalAlpha=inClip/500; drawCover(ctx,v,W,H); ctx.globalAlpha=1; } else { drawCover(ctx,v,W,H); }
-          ctx.filter='none'; drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
-          let vf=getFade(elapsed,vidDur,elapsed,totalDurMs); if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
-          setBar(Math.min(95,((totalTime+fi*33)/(visualClips.length*durMs))*100)); await pushFrame();
-        }
-        try{v.pause()}catch(e){} totalTime+=vidDur; if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); } prevCtx.drawImage(canvas,0,0);
-      }
-      setStatus('Rendered '+(ci+1)+'/'+clips.length+' clips...');
-    }
-    let blob, url, fileName;
-    if(useMp4){
-      if(hasAudio && audioEncoder){
-        setStatus('Adding sound to MP4... 3/3'); let buf = masterAudio.buffer; let sr = 44100; let frameSize = 1024; let totalFrames = Math.ceil(buf.length / frameSize);
-        for(let f=0; f<totalFrames; f++){ let start = f*frameSize; let len = Math.min(frameSize, buf.length - start); if(len<=0) break; let planar = new Float32Array(len*2); let chL = buf.getChannelData(0), chR = buf.getChannelData(1); for(let n=0;n<len;n++){ planar[n]=chL[start+n]; planar[len+n]=chR[start+n]; } let ad = new AudioData({ format:'f32-planar', sampleRate:sr, numberOfFrames:len, numberOfChannels:2, timestamp: Math.floor((start/sr)*1000000), data: planar, allocationSize: planar.byteLength }); try{ audioEncoder.encode(ad); }catch(e){} ad.close(); if(f % 50 === 0) await new Promise(r=>setTimeout(r,0)); }
-        await audioEncoder.flush();
-      }
-      await videoEncoder.flush(); muxer.finalize(); let buf = muxer.target.buffer; blob = new Blob([buf], {type:'video/mp4'}); fileName='al-ummah-'+Date.now()+'.mp4';
-    } else {
-      await new Promise(r=>setTimeout(r,300)); if(rec.state!=='inactive') rec.stop(); await new Promise(r=>setTimeout(r,500)); blob=new Blob(chunks,{type:'video/mp4'}); fileName='al-ummah-'+Date.now()+'.mp4';
-    }
-    url=URL.createObjectURL(blob);
-    let a=document.getElementById('download'); a.href=url; a.download=fileName; a.style.cssText='display:block;background:#16a34a;color:#fff;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px'; a.innerText='⬇️ TAP HERE TO DOWNLOAD MP4'; try{ a.click(); }catch(e){}
-    let bridge = window.AndroidSave || window.Android; if(bridge && bridge.saveVideo){ let reader=new FileReader(); reader.onload=()=>{ try{ bridge.saveVideo(reader.result, fileName); }catch(e){} }; reader.readAsDataURL(blob); }
-    let dl2=document.getElementById('bigDownload'); if(!dl2){ dl2=document.createElement('a'); dl2.id='bigDownload'; dl2.style.cssText='display:block;background:#EAB308;color:#000;text-align:center;padding:16px;border-radius:12px;margin:10px;font-weight:900;text-decoration:none;font-size:16px'; document.getElementById('timeline').after(dl2); }
-    dl2.href=url; dl2.download=fileName; dl2.innerText='⬇️ DOWNLOAD MP4 - TAP HERE'; dl2.style.display='block';
-    setStatus('✅ DONE MP4! Size: '+(blob.size/1024/1024).toFixed(2)+' MB. Plays in Gallery & WhatsApp.'); setBar(100); document.getElementById('preview').src=url;
-  }catch(err){ setStatus('❌ ERROR: '+err.message); alert('Error: '+err.message); }
-}
-function drawCover(ctx,src,W,H){ let sw=src.videoWidth||src.naturalWidth||src.width, sh=src.videoHeight||src.naturalHeight||src.height; if(!sw||!sh){ctx.drawImage(src,0,0,W,H); return} let scale=Math.max(W/sw,H/sh); let nw=sw*scale, nh=sh*scale; ctx.drawImage(src,(W-nw)/2,(H-nh)/2,nw,nh) }
-function drawUgandaFlag(ctx,x,y,w,h){ let colors=['#000000','#FCDC00','#D90000','#000000','#FCDC00','#D90000']; let sh=h/6; for(let i=0;i<6;i++){ ctx.fillStyle=colors[i]; ctx.fillRect(x,y+i*sh,w,sh+1); } ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.30,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#000000'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.10,0,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#FFFFFF'; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h); }
-function drawSentence(ctx, text, x, y, color, bgColor, boxW){ if(bgColor){ ctx.fillStyle=bgColor; roundRect(ctx, x-10, y-32, boxW, 42, 10); ctx.fill(); } ctx.fillStyle=color; ctx.fillText(text, x, y); }
-function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalEst){
-  let logoTxt=document.getElementById('logoText') ? document.getElementById('logoText').value : 'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
-  let slideIn = elapsed < 2000 ? (1 - elapsed/2000) : 0; let lx = W - 210 + slideIn * 260; let ly = 14;
-  ctx.save(); ctx.globalAlpha = elapsed < 2000 ? elapsed/2000 : 1;
-  ctx.fillStyle='rgba(255,255,255,0.96)'; roundRect(ctx,lx,ly,196,86,14); ctx.fill();
-  if(logoImg){ ctx.save(); ctx.beginPath(); ctx.arc(lx+98,ly+26,20,0,0,Math.PI*2); ctx.clip(); ctx.drawImage(logoImg,lx+78,ly+6,40,40); ctx.restore(); }
-  else { ctx.fillStyle='#0B6E4F'; ctx.beginPath(); ctx.arc(lx+98,ly+26,20,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='900 22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🕌',lx+98,ly+34); }
-  ctx.fillStyle='#0B6E4F'; ctx.font='900 11px sans-serif'; ctx.textAlign='center';
-  ctx.fillText('AL.UMMAH ISLAMIC DAAWA',lx+98,ly+62); ctx.fillText('ASSOCIATION UGANDA',lx+98,ly+78); drawUgandaFlag(ctx,lx+168,ly+62,22,14);
-  ctx.restore();
-  if(text){ ctx.fillStyle='rgba(0,0,0,0.65)'; ctx.fillRect(20,110,W-40,60); ctx.fillStyle='#fff'; ctx.font='bold 32px sans-serif'; ctx.textAlign='center'; ctx.fillText(text,W/2,150); }
-  if(showYT){ drawPillSmall(ctx,14,14,ytName,'▶ SUBSCRIBE','#FF0000'); }
-  if(showTT){ drawPillSmall(ctx,196,14,ttName,'♪ FOLLOW','#000000'); }
-  ctx.font='bold 18px sans-serif'; ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.textAlign='center'; ctx.fillText(wm,W/2,H-14);
-  let showLT=lt.show; if(ltTime==='first5' && elapsed>5000) showLT=false; if(ltTime==='last5' && elapsed<totalEst-5000) showLT=false;
-  if(showLT && (lt.name||lt.company||lt.msg)){
-    let boxH=210; let boxY=H-boxH-30; let pad=28;
-    let color='#0B6E4F'; let bg='rgba(11,110,79,0.92)';
-    if(lt.style==='gold'){ color='#000000'; bg='rgba(234,179,8,0.95)'; }
-    if(lt.style==='blue'){ color='#FFFFFF'; bg='rgba(29,78,216,0.92)'; }
-    if(lt.style==='purple'){ color='#FDE68A'; bg='rgba(109,40,217,0.92)'; }
-    if(lt.style==='red'){ color='#FFFFFF'; bg='rgba(185,28,28,0.92)'; }
-    if(lt.style==='black'){ color='#22C55E'; bg='rgba(0,0,0,0.85)'; }
-    if(lt.style==='white'){ color='#0B6E4F'; bg='rgba(255,255,255,0.96)'; }
-    ctx.textAlign='left';
-    ctx.font='900 40px sans-serif'; drawSentence(ctx, lt.name||'', pad+16, boxY+58, '#000000', '#FDE68A', W-36-pad*2);
-    ctx.font='700 19px sans-serif';
-    let cleanCompany=(lt.company||'').replace(/🇺🇬|🇺|🇬/g,'').trim();
-    let line2=cleanCompany; if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc;
-    drawSentence(ctx, line2, pad+16, boxY+102, '#FFFFFF', '#111827', W-36-pad*2);
-    let tw=ctx.measureText(line2).width;
-    if((lt.company||'').toLowerCase().indexOf('uganda')!==-1){ drawUgandaFlag(ctx,W-78,boxY+78,52,30); }
-    ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; drawSentence(ctx, line3, pad+16, boxY+148, '#000000', '#A7F3D0', W-36-pad*2);
+    rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9', videoBitsPerSecond:2500000});
+    rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  }catch(e){ rec=new MediaRecorder(stream,{videoBitsPerSecond:2500000}); rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); }; }
+  let audioCtx=null, audioDest=null;
+  if(masterAudio){
+    try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); audioDest=audioCtx.createMediaStreamDestination(); let src=audioCtx.createBufferSource(); src.buffer=masterAudio.buffer; src.connect(audioDest); src.start(); let at=audioDest.stream.getAudioTracks()[0]; if(at) stream.addTrack(at); }catch(e){}
   }
+  rec.start(250);
+  setStatus('Exporting... please wait, do not close app'); 
+  let startTime=performance.now();
+  for(let ci=0;ci<visual.length;ci++){
+    let c=visual[ci]; let dur=c._dur||trimSec; let clipStart=visual.slice(0,ci).reduce((a,x)=>a+(x._dur||trimSec),0);
+    if(c.type==='video'){
+      await new Promise((resolve)=>{
+        let v=document.createElement('video'); v.src=c.url; v.muted=true; v.playsInline=true; v.preload='auto';
+        v.onloadedmetadata=()=>{ v.currentTime=0; v.play().catch(()=>{}); };
+        let lastDraw=0;
+        let draw=()=>{
+          let elapsed=(performance.now()-startTime)/1000; let inClip=elapsed-clipStart;
+          if(inClip>=dur){ v.pause(); resolve(); return; }
+          if(v.readyState>=2){
+            ctx.filter=filter==='none'?'none':filter;
+            let vw=v.videoWidth, vh=v.videoHeight; let scale=Math.max(W/vw, H/vh); let dw=vw*scale, dh=vh*scale;
+            ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+          }
+          drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
+          setBar(Math.min(95, (elapsed/totalDur)*100));
+          requestAnimationFrame(draw);
+        };
+        requestAnimationFrame(draw);
+      });
+    } else {
+      let img=new Image(); img.src=c.url; await new Promise(r=>{ img.onload=r; img.onerror=r; });
+      await new Promise(resolve=>{
+        let t0=performance.now();
+        let draw=()=>{ let elapsed=(performance.now()-startTime)/1000; let inClip=(performance.now()-t0)/1000; if(inClip>=dur){ resolve(); return; }
+          ctx.filter=filter==='none'?'none':filter; let scale=Math.max(W/img.naturalWidth, H/img.naturalHeight); let dw=img.naturalWidth*scale, dh=img.naturalHeight*scale; ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+          drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
+          setBar(Math.min(95,(elapsed/totalDur)*100)); requestAnimationFrame(draw); };
+        requestAnimationFrame(draw);
+      });
+    }
+  }
+  rec.stop();
+  await new Promise(r=>{ rec.onstop=r; });
+  if(audioCtx) try{ await audioCtx.close(); }catch(e){}
+  setStatus('Saving...'); setBar(100);
+  let blob=new Blob(chunks,{type:'video/webm'});
+  let reader=new FileReader();
+  reader.onload=()=>{ let dataUrl=reader.result; let fileName='al-ummah-'+Date.now()+'.webm';
+    if(window.AndroidSave){ window.AndroidSave.saveVideo(dataUrl, fileName); }
+    else if(window.Android){ window.Android.saveVideo(dataUrl, fileName); }
+    else { let a=document.getElementById('download'); a.href=dataUrl; a.download=fileName; a.click(); }
+    setStatus('Done ✅ Saved'); setBar(0);
+  };
+  reader.readAsDataURL(blob);
 }
-function drawPillSmall(ctx,x,y,label,btnText,btnColor){
-  ctx.fillStyle='rgba(0,0,0,0.72)'; roundRect(ctx,x,y,168,42,21); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.font='700 16px sans-serif'; ctx.textAlign='left'; ctx.fillText(label,x+10,y+27);
-  ctx.fillStyle=btnColor; roundRect(ctx,x+92,y+7,68,28,14); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.font='800 13px sans-serif'; ctx.textAlign='center'; ctx.fillText(btnText,x+126,y+26);
+function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName){
+  drawLTOnCanvas(ctx,W,H,lt,elapsed,totalDur);
+  drawLogoOnCanvas(ctx,W,logoText);
+  if(title){ ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.font='900 32px system-ui'; ctx.textAlign='center'; let tw=ctx.measureText(title).width; ctx.fillRect(W/2-tw/2-14, 18, tw+28, 46); ctx.fillStyle='#fff'; ctx.fillText(title, W/2, 42); ctx.textAlign='left'; }
+  if(wm){ ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font='700 16px system-ui'; ctx.fillText(wm, 14, 26); }
+  let bx=14, by=48;
+  if(showYT){ ctx.fillStyle='#FF0000'; drawRoundRect(ctx,bx,by,150,32,16); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='800 14px system-ui'; ctx.fillText('▶ Subscribe '+ytName, bx+10, by+17); by+=38; }
+  if(showTT){ ctx.fillStyle='#000'; drawRoundRect(ctx,bx,by,140,32,16); ctx.fill(); ctx.strokeStyle='#fff'; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='800 14px system-ui'; ctx.fillText('♪ Follow '+ttName, bx+10, by+17); }
 }
-function drawPill(ctx,x,y,W,label,btnText,btnColor){
-  ctx.fillStyle='rgba(0,0,0,0.72)'; roundRect(ctx,x,y,340,58,28); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.font='700 22px sans-serif'; ctx.textAlign='left'; ctx.fillText(label,x+16,y+37);
-  ctx.fillStyle=btnColor; roundRect(ctx,x+200,y+10,122,38,19); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.font='800 18px sans-serif'; ctx.textAlign='center'; ctx.fillText(btnText,x+261,y+35);
-}
-function roundRect(ctx,x,y,w,h,r){ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath()}
 </script>
 </body></html>
