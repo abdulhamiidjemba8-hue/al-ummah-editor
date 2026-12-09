@@ -487,6 +487,18 @@ function drawUgandaFlag(ctx,x,y,w,h){
   ctx.fillStyle='#FFFFFF'; ctx.beginPath(); ctx.arc(x+w/2,y+h/2,h*0.28,0,0,Math.PI*2); ctx.fill();
   ctx.fillStyle='#000000'; ctx.font='900 '+(h*0.3)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText('🦩',x+w/2,y+h/2+h*0.12);
 }
+function drawColorWords(ctx, text, x, y){
+  // Every word gets its own color
+  let colors=['#FFFFFF','#FDE68A','#86EFAC','#FCA5A5','#93C5FD','#E879F9','#FDBA74','#67E8F9','#F9A8D4','#A7F3D0'];
+  let words=text.split(' ');
+  let cx=x;
+  words.forEach((w,i)=>{
+    ctx.fillStyle=colors[i % colors.length];
+    ctx.fillText(w, cx, y);
+    cx += ctx.measureText(w+' ').width;
+  });
+  return cx;
+}
 function drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalEst){
   // --- LOGO TOP-RIGHT + SLIDE-IN ---
   let logoTxt=document.getElementById('logoText') ? document.getElementById('logoText').value : 'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
@@ -526,15 +538,15 @@ if(lt.style==='white'){ color='#0B6E4F'; bg='rgba(255,255,255,0.96)'; txt='#0000
 ctx.fillStyle=bg; roundRect(ctx,18,boxY,W-36,boxH,18); ctx.fill();
     ctx.fillStyle=color; ctx.fillRect(18,boxY,10,boxH);
     ctx.textAlign='left';
-    ctx.fillStyle=txt; ctx.font='900 40px sans-serif'; ctx.fillText(lt.name||'',pad+16,boxY+58);
+    ctx.font='900 40px sans-serif'; drawColorWords(ctx, lt.name||'', pad+16, boxY+58);
 ctx.fillStyle=sub; ctx.font='700 22px sans-serif';
 let cleanCompany=(lt.company||'').replace(/🇺🇬|🇺|🇬/g,'').trim();
 let line2=cleanCompany; if(lt.company && lt.loc) line2+='  •  '+lt.loc; else if(lt.loc) line2=lt.loc;
-ctx.fillText(line2,pad+16,boxY+102);
+let endX=drawColorWords(ctx, line2, pad+16, boxY+102);
 // Draw real Uganda flag after company text
-let tw=ctx.measureText(line2).width;
+let tw=endX-(pad+16);
 if((lt.company||'').indexOf('🇺🇬')!==-1 || (lt.company||'').toLowerCase().indexOf('uganda')!==-1){ drawUgandaFlag(ctx,pad+16+tw+10,boxY+82,44,26); }
-    ctx.fillStyle=sub; ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; ctx.fillText(line3,pad+16,boxY+148);
+    ctx.font='700 24px sans-serif'; let line3=''; if(lt.contact) line3+='📞 '+lt.contact; if(lt.contact && lt.msg) line3+='  •  '; if(lt.msg) line3+=lt.msg; drawColorWords(ctx, line3, pad+16, boxY+148);
     ctx.fillStyle=color; ctx.fillRect(pad+16,boxY+168,W-36-pad*2-16,4);
   }
 }
