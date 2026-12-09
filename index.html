@@ -357,6 +357,7 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
         let start=performance.now();
        while(performance.now()-start<durMs){
   let inClip=performance.now()-start;
+let elapsedImg=totalTime + inClip;
   ctx.filter=filter;
   // TRANSITION: first 500ms crossfade from previous clip
   if(ci>0 && prevCanvas && inClip<500){
@@ -365,8 +366,8 @@ let totalDurMs = visualClips.reduce((s,c)=>s + c._dur*1000, 0);
     ctx.globalAlpha=1;
   } else { drawCover(ctx,img,W,H); }
   ctx.filter='none';
-  let elapsed=performance.now()-globalStart;
-  drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
+  let elapsed=elapsedImg;
+drawAll(ctx,W,H,text,wm,lt,showYT,showTT,ytName,ttName,ltTime,elapsed,totalDurMs);
   // VIDEO FADE IN / OUT - soft black
   let vf=getFade(elapsed,durMs,elapsed,totalDurMs);
   if(vf<1){ ctx.fillStyle='rgba(0,0,0,'+(1-vf)+')'; ctx.fillRect(0,0,W,H); }
@@ -400,6 +401,7 @@ prevCtx.drawImage(canvas,0,0);
 await pushFrame();
 }
 try{v.pause()}catch(e){}
+  totalTime+=vidDur; // <-- ADD THIS, otherwise 2nd clip restarts time
   if(!prevCanvas){ prevCanvas=document.createElement('canvas'); prevCanvas.width=W; prevCanvas.height=H; prevCtx=prevCanvas.getContext('2d'); }
 prevCtx.drawImage(canvas,0,0);
       }
