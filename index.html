@@ -488,14 +488,21 @@ function drawUgandaFlag(ctx,x,y,w,h){
   ctx.fillStyle='#000000'; ctx.font='900 '+(h*0.3)+'px sans-serif'; ctx.textAlign='center'; ctx.fillText('🦩',x+w/2,y+h/2+h*0.12);
 }
 function drawColorWords(ctx, text, x, y){
-  // Every word gets its own color
-  let colors=['#FFFFFF','#FDE68A','#86EFAC','#FCA5A5','#93C5FD','#E879F9','#FDBA74','#67E8F9','#F9A8D4','#A7F3D0'];
+  // Every word = different TEXT color + different BACKGROUND color
+  let txtColors=['#000000','#000000','#FFFFFF','#FFFFFF','#000000','#FFFFFF','#000000','#FFFFFF','#000000','#FFFFFF'];
+  let bgColors=['#FDE68A','#86EFAC','#FCA5A5','#93C5FD','#E879F9','#FDBA74','#67E8F9','#F9A8D4','#A7F3D0','#FFFFFF'];
   let words=text.split(' ');
   let cx=x;
   words.forEach((w,i)=>{
-    ctx.fillStyle=colors[i % colors.length];
+    let ww=ctx.measureText(w).width;
+    let bg=bgColors[i % bgColors.length];
+    // Background box behind word
+    ctx.fillStyle=bg;
+    roundRect(ctx, cx-5, y-26, ww+10, 32, 8); ctx.fill();
+    // Text on top
+    ctx.fillStyle=txtColors[i % txtColors.length];
     ctx.fillText(w, cx, y);
-    cx += ctx.measureText(w+' ').width;
+    cx += ww + ctx.measureText(' ').width + 8; // gap between boxes
   });
   return cx;
 }
