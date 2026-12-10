@@ -157,7 +157,8 @@ function buildIslamicBg(totalSec, sr){
   return out;
 }
 function applyAudioFade(buf, sr){ let fadeLen=Math.floor(0.4*sr); for(let ch=0;ch<2;ch++){ let d=buf.getChannelData(ch); for(let n=0;n<fadeLen && n<d.length;n++){ d[n]*=n/fadeLen; } } }
-async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn){
+async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn, audioStart){
+  audioStart=audioStart||0;
   let autoMute=document.getElementById('autoMuteVideo')?document.getElementById('autoMuteVideo').checked:true;
   let hasOtherAudio=(musicAudioOn && clips.some(x=>x.type==='audio')) || (document.getElementById('islamicBgOn') && document.getElementById('islamicBgOn').checked);
   if(autoMute && hasOtherAudio){ videoAudioOn=false; }
@@ -166,13 +167,15 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
     let ctx=new AC(); let sr=22050; let totalSec=0; let perClip=[];
     for(let c of visualClips){ let d=c._dur||trimSec; perClip.push(d); totalSec+=d; }
     if(totalSec<=0) return null;
+    let totalSec=Math.min(totalSec-audioStart, 120);
+    if(totalSec<=0) return null;
     let master=ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
-    let L=master.getChannelData(0), R=master.getChannelData(1); let offsetSec=0;
+    let L=master.getChannelData(0), R=master.getChannelData(1); let offsetSec=-audioStart;
     for(let i=0;i<visualClips.length;i++){
       let c=visualClips[i]; let dur=perClip[i];
       if(c.type==='video' && videoAudioOn){
         try{ let ab=await (await fetch(c.url)).arrayBuffer(); let buf=await ctx.decodeAudioData(ab.slice(0)); let len=Math.min(buf.length, Math.floor(dur*sr));
-          for(let ch=0;ch<2;ch++){ let src=buf.getChannelData(Math.min(ch, buf.numberOfChannels-1)); let dst=ch===0?L:R; let start=Math.floor(offsetSec*sr); for(let n=0;n<len;n++){ if(start+n<dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; dst[start+n]+=src[n]*0.9*fade; } } }
+           for(let ch=0;ch<2;ch++){ let src=buf.getChannelData(Math.min(ch, buf.numberOfChannels-1)); let dst=ch===0?L:R; let start=Math.floor(offsetSec*sr); for(let n=0;n<len;n++){ if(start+n>=0 && start+n<dst.length){ let fade=1; let fadeLen=Math.floor(0.4*sr); if(n<fadeLen) fade=n/fadeLen; dst[start+n]+=src[n]*0.9*fade; } } }
         }catch(e){}
       }
       offsetSec+=dur;
@@ -307,7 +310,7 @@ async function render(){
   if(exportLen>120){
     masterAudio=null;
   } else {
-    masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
+    masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked, exportStart);
   }
   let stream=canvas.captureStream(24);
   let rec=null; let chunks=[];
