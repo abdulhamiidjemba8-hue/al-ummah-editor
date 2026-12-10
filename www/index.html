@@ -167,7 +167,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
     let ctx=new AC(); let sr=22050; let totalSec=0; let perClip=[];
     for(let c of visualClips){ let d=c._dur||trimSec; perClip.push(d); totalSec+=d; }
     if(totalSec<=0) return null;
-    let totalSec=Math.min(totalSec-audioStart, 120);
+    totalSec=Math.min(totalSec-audioStart, 120);
     if(totalSec<=0) return null;
     let master=ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
     let L=master.getChannelData(0), R=master.getChannelData(1); let offsetSec=-audioStart;
