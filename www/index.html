@@ -353,7 +353,7 @@ async function render(){
                 if(inClip>dur-0.4) fadeA=(inClip-(dur-0.4))/0.4;
                 if(fadeA>0){ ctx.fillStyle='rgba(0,0,0,'+fadeA+')'; ctx.fillRect(0,0,W,H); }
               }
-              drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
+            drawOverlays(ctx,W,H,lt,elapsed,exportLen,title,wm,logoText,showYT,showTT,ytName,ttName);
             } else {
               // Don't draw black - keep last good frame, just update overlays on top
               // If video is stuck for too long, keep waiting, don't clear canvas
@@ -378,7 +378,7 @@ async function render(){
             if(inClip>dur-0.4) fadeA=(inClip-(dur-0.4))/0.4;
             if(fadeA>0){ ctx.fillStyle='rgba(0,0,0,'+fadeA+')'; ctx.fillRect(0,0,W,H); }
           }
-          drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
+          drawOverlays(ctx,W,H,lt,elapsed,exportLen,title,wm,logoText,showYT,showTT,ytName,ttName);
           setBar(Math.min(95,(elapsed/exportLen)*100)); requestAnimationFrame(draw); };
         requestAnimationFrame(draw);
       });
