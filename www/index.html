@@ -163,7 +163,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
   if(autoMute && hasOtherAudio){ videoAudioOn=false; }
   try{
     let AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
-    let ctx=new AC(); let sr=44100; let totalSec=0; let perClip=[];
+    let ctx=new AC(); let sr=22050; let totalSec=0; let perClip=[];
     for(let c of visualClips){ let d=c._dur||trimSec; perClip.push(d); totalSec+=d; }
     if(totalSec<=0) return null;
     let master=ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
@@ -302,9 +302,9 @@ async function render(){
   let logoText=document.getElementById('logoText').value||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬';
   let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
   let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
-   let masterAudio=null;
-  if(totalDur>30){
-    // Long video: skip full audio mix - it uses too much RAM and crashes. Video will export with no mixed audio, but won't disappear.
+  let exportLen=(exportEnd-exportStart)||totalDur;
+  let masterAudio=null;
+  if(exportLen>120){
     masterAudio=null;
   } else {
     masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
@@ -322,20 +322,26 @@ async function render(){
   rec.start(250);
   setStatus('Exporting... please wait, do not close app'); 
   let startTime=performance.now();
-  for(let ci=0;ci<visual.length;ci++){
-    let c=visual[ci]; let dur=c._dur||trimSec; let clipStart=visual.slice(0,ci).reduce((a,x)=>a+(x._dur||trimSec),0);
+    for(let ci=0;ci<visual.length;ci++){
+    let c=visual[ci]; let fullDur=c._dur||trimSec; let clipStart=visual.slice(0,ci).reduce((a,x)=>a+(x._dur||trimSec),0);
+    let clipEnd=clipStart+fullDur;
+    if(clipEnd<=exportStart) continue;
+    if(clipStart>=exportEnd) break;
+    let dur=Math.min(clipEnd,exportEnd)-Math.max(clipStart,exportStart);
+    let videoOffset=Math.max(0,exportStart-clipStart);
+    let clipStartInExport=Math.max(clipStart,exportStart)-exportStart;
     if(c.type==='video'){
       await new Promise((resolve)=>{
         let v=document.createElement('video'); v.src=c.url; v.muted=true; v.playsInline=true; v.preload='auto';
                 v.onloadedmetadata=async ()=>{
-          try{ v.playbackRate=1.0; await v.play(); }catch(e){}
+          try{ if(videoOffset>0) v.currentTime=videoOffset; v.playbackRate=1.0; await v.play(); }catch(e){}
           let lastTime=-1; let sameCount=0;
           let draw=()=>{
-            let elapsed=(performance.now()-startTime)/1000; let inClip=elapsed-clipStart;
+          let elapsed=(performance.now()-startTime)/1000; let inClip=elapsed-clipStartInExport;
             if(inClip>=dur){ try{ v.pause(); }catch(e){} resolve(); return; }
             if(v.readyState>=2 && v.currentTime!==lastTime){
               lastTime=v.currentTime; sameCount=0;
-              ctx.filter=filter==='none'?'none':filter;
+              if(filter!=='none') ctx.filter=filter;
               let vw=v.videoWidth||W, vh=v.videoHeight||H; let scale=Math.max(W/vw, H/vh); let dw=vw*scale, dh=vh*scale;
               ctx.drawImage(v,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
                             if(fadeOn){
@@ -350,7 +356,7 @@ async function render(){
               // If video is stuck for too long, keep waiting, don't clear canvas
               sameCount++;
             }
-            setBar(Math.min(95, (elapsed/totalDur)*100));
+            setBar(Math.min(95, (elapsed/exportLen)*100));
             requestAnimationFrame(draw);
           };
           requestAnimationFrame(draw);
@@ -362,7 +368,7 @@ async function render(){
       await new Promise(resolve=>{
         let t0=performance.now();
         let draw=()=>{ let elapsed=(performance.now()-startTime)/1000; let inClip=(performance.now()-t0)/1000; if(inClip>=dur){ resolve(); return; }
-          ctx.filter=filter==='none'?'none':filter; let scale=Math.max(W/img.naturalWidth, H/img.naturalHeight); let dw=img.naturalWidth*scale, dh=img.naturalHeight*scale; ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
+          if(filter!=='none') ctx.filter=filter; let scale=Math.max(W/img.naturalWidth, H/img.naturalHeight); let dw=img.naturalWidth*scale, dh=img.naturalHeight*scale; ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
           if(fadeOn){
             let fadeA=0;
             if(inClip<0.4) fadeA=1-(inClip/0.4);
@@ -370,7 +376,7 @@ async function render(){
             if(fadeA>0){ ctx.fillStyle='rgba(0,0,0,'+fadeA+')'; ctx.fillRect(0,0,W,H); }
           }
           drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName);
-          setBar(Math.min(95,(elapsed/totalDur)*100)); requestAnimationFrame(draw); };
+          setBar(Math.min(95,(elapsed/exportLen)*100)); requestAnimationFrame(draw); };
         requestAnimationFrame(draw);
       });
     }
