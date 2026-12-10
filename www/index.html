@@ -397,9 +397,10 @@ async function render(){
   let blob=new Blob(chunks,{type:'video/webm'});
   let fileName=isLong ? 'al-ummah-part'+window.longPartIndex+'-of-'+window.longPartTotal+'-'+Date.now()+'.webm' : 'al-ummah-'+Date.now()+'.webm';
   setStatus('Saving... do not close app');
-  await saveVideoBlob(blob, fileName);
+    await saveVideoBlob(blob, fileName);
   setBar(0);
   let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none';
+  let _b2=document.getElementById('openToolsBtn'); if(_b2) _b2.style.display='block';
   let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
 }
 function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName){
