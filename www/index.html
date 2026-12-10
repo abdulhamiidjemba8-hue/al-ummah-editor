@@ -394,11 +394,9 @@ async function render(){
     } else {
       let a=document.getElementById('download'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
       setStatus('Done ✅ Saved'); setBar(0); let ov=document.getElementById('exportOverlay'); if(ov) ov.style.display='none'; let p2=document.getElementById('preview'); let first2=clips.find(c=>c.type!=='audio'); if(p2 && first2){ p2.src=first2.url; p2.load(); }
-      resolveSave();
+            resolveSave();
     }
   });
-}
-  }
 }
 function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showTT,ytName,ttName){
   drawLTOnCanvas(ctx,W,H,lt,elapsed,totalDur);
