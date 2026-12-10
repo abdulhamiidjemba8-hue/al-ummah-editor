@@ -410,6 +410,8 @@ async function saveVideoBlob(blob, fileName){
   let a = document.getElementById('download');
   a.href = url;
   a.download = fileName;
+  a.style.display = 'block';
+  a.textContent = '⬇️ TAP TO SAVE - '+fileName;
   a.click();
   setStatus('✅ Done - If download did not start, tap the GREEN button above');
   setTimeout(()=>URL.revokeObjectURL(url), 30000);
