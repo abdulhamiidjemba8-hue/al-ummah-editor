@@ -338,13 +338,10 @@ async function render(){
                 v.onloadedmetadata=async ()=>{
           try{ if(videoOffset>0) v.currentTime=videoOffset; v.playbackRate=1.0; await v.play(); }catch(e){}
           let lastTime=-1; let sameCount=0;
-                   let lastProgressTime=performance.now();
                    let draw=()=>{
           let elapsed=clipStartInExport + (v.currentTime - videoOffset);
           let inClip=v.currentTime - videoOffset;
             if(inClip>=dur || v.ended){ try{ v.pause(); }catch(e){} resolve(); return; }
-            if(performance.now()-lastProgressTime>8000){ try{ v.pause(); }catch(e){} resolve(); return; }
-            lastProgressTime=performance.now();
             if(v.readyState>=2){
               lastTime=v.currentTime; sameCount=0;
               if(filter!=='none') ctx.filter=filter;
@@ -364,7 +361,7 @@ async function render(){
             }
             setBar(Math.min(95, (elapsed/exportLen)*100));
             if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw);
-            requestAnimationFrame(draw);
+            else requestAnimationFrame(draw);
           };
           if(v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw);
           else requestAnimationFrame(draw);
