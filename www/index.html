@@ -381,19 +381,9 @@ async function render(){
           }
           drawOverlays(ctx,W,H,lt,elapsed,exportLen,title,wm,logoText,showYT,showTT,ytName,ttName);
           setBar(Math.min(95,(elapsed/exportLen)*100)); requestAnimationFrame(draw); };
-          if(filter!=='none') ctx.filter=filter; let scale=Math.max(W/img.naturalWidth, H/img.naturalHeight); let dw=img.naturalWidth*scale, dh=img.naturalHeight*scale; ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh); ctx.filter='none';
-          if(fadeOn){
-            let fadeA=0;
-            if(inClip<0.4) fadeA=1-(inClip/0.4);
-            if(inClip>dur-0.4) fadeA=(inClip-(dur-0.4))/0.4;
-            if(fadeA>0){ ctx.fillStyle='rgba(0,0,0,'+fadeA+')'; ctx.fillRect(0,0,W,H); }
-          }
-          drawOverlays(ctx,W,H,lt,elapsed,exportLen,title,wm,logoText,showYT,showTT,ytName,ttName);
-          setBar(Math.min(95,(elapsed/exportLen)*100)); requestAnimationFrame(draw); };
         requestAnimationFrame(draw);
       });
     }
-  }
   rec.stop();
   await new Promise(r=>{ rec.onstop=r; });
   if(audioCtx) try{ await audioCtx.close(); }catch(e){}
