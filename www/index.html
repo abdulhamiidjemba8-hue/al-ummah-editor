@@ -384,6 +384,7 @@ async function render(){
         requestAnimationFrame(draw);
       });
     }
+  }
   rec.stop();
   await new Promise(r=>{ rec.onstop=r; });
   if(audioCtx) try{ await audioCtx.close(); }catch(e){}
