@@ -157,7 +157,7 @@ function buildIslamicBg(totalSec, sr){
   return out;
 }
 function applyAudioFade(buf, sr){ let fadeLen=Math.floor(0.4*sr); for(let ch=0;ch<2;ch++){ let d=buf.getChannelData(ch); for(let n=0;n<fadeLen && n<d.length;n++){ d[n]*=n/fadeLen; } } }
-async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn, audioStart){
+async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn, audioStart, exportLen){
   audioStart=audioStart||0;
   let autoMute=document.getElementById('autoMuteVideo')?document.getElementById('autoMuteVideo').checked:true;
   let hasOtherAudio=(musicAudioOn && clips.some(x=>x.type==='audio')) || (document.getElementById('islamicBgOn') && document.getElementById('islamicBgOn').checked);
@@ -167,7 +167,7 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
     let ctx=new AC(); let sr=44100; let totalSec=0; let perClip=[];
     for(let c of visualClips){ let d=c._dur||trimSec; perClip.push(d); totalSec+=d; }
     if(totalSec<=0) return null;
-    totalSec=Math.min(totalSec-audioStart, 120);
+    totalSec=Math.min(totalSec-audioStart, exportLen||totalSec);
     if(totalSec<=0) return null;
     let master=ctx.createBuffer(2, Math.ceil(totalSec*sr), sr);
     let L=master.getChannelData(0), R=master.getChannelData(1); let offsetSec=-audioStart;
@@ -180,8 +180,6 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
       }
       offsetSec+=dur;
     }
-    // Islamic BG removed - sine hum was covering voice and making words unclear
-    // If you want background, use Added Audio instead, not sine tones
     if(musicAudioOn){
       for(let mc of clips.filter(x=>x.type==='audio')){
         try{ let ab=await (await fetch(mc.url)).arrayBuffer(); let buf=await ctx.decodeAudioData(ab.slice(0)); let pos=0;
@@ -189,7 +187,6 @@ async function buildMasterAudio(visualClips, trimSec, videoAudioOn, musicAudioOn
         }catch(e){}
       }
     }
-     // No peak squash - keep original voice dynamics, clear words
     try{ await ctx.close(); }catch(e){}
     return {buffer:master, sampleRate:sr};
   }catch(e){ return null; }
@@ -247,18 +244,13 @@ function drawLogoOnCanvas(ctx,W,logoText){
 }
 async function renderLong(){
   if(!clips.length){ setStatus('Add a video or picture first'); return; }
-  // 1. Calculate total length first
   let trimSec=parseInt(document.getElementById('trimSec').value)||5;
   let visual=clips.filter(c=>c.type!=='audio');
   for(let c of visual){ c._dur=await getRealDur(c); }
   let totalDur=visual.reduce((a,c)=>a+(c._dur||trimSec),0);
-  let PART=120; // 2 min per part
+  let PART=120;
   let parts=Math.ceil(totalDur/PART);
   setStatus('Long video: '+Math.round(totalDur)+' sec = '+parts+' parts. Starting Part 1...');
-  // 2. Save original clips, then export part by part
-  // We do it by temporarily trimming: we export full video in chunks using window offset
-  // Simplest reliable way: call render() for each part by slicing clips is complex,
-  // so we use this: set a global split window and render() will respect it
   for(let p=0; p<parts; p++){
     window.longPartStart=p*PART;
     window.longPartEnd=Math.min((p+1)*PART, totalDur);
@@ -288,7 +280,6 @@ async function render(){
   let isLong = window.longPartEnd && window.longPartEnd>0;
   let exportStart = isLong ? window.longPartStart : 0;
   let exportEnd = isLong ? window.longPartEnd : totalDur;
-  // LIGHT MODE for long: smaller canvas = less memory, faster, no crash
   let isYT=document.getElementById('format').value==='youtube';
   let W, H;
   if(isLong){
@@ -306,11 +297,7 @@ async function render(){
   let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
   let exportLen=(exportEnd-exportStart)||totalDur;
   let masterAudio=null;
-  if(exportLen>120){
-    masterAudio=null;
-  } else {
-    masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked, exportStart);
-  }
+  masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked, exportStart, exportLen);
   let stream=canvas.captureStream(30);
   let rec=null; let chunks=[];
   try{
@@ -357,8 +344,6 @@ async function render(){
               }
             drawOverlays(ctx,W,H,lt,elapsed,exportLen,title,wm,logoText,showYT,showTT,ytName,ttName);
             } else {
-              // Don't draw black - keep last good frame, just update overlays on top
-              // If video is stuck for too long, keep waiting, don't clear canvas
               sameCount++;
             }
             setBar(Math.min(95, (elapsed/exportLen)*100));
@@ -395,11 +380,8 @@ async function render(){
   let blob=new Blob(chunks,{type:'video/webm'});
   let fileName=isLong ? 'al-ummah-part'+window.longPartIndex+'-of-'+window.longPartTotal+'-'+Date.now()+'.webm' : 'al-ummah-'+Date.now()+'.webm';
   setStatus('Saving... do not close app');
-  // CHUNKED SAVE - WAIT for save to finish, so Long Parts don't overlap
   await new Promise((resolveSave)=>{
     if(window.AndroidSave && window.AndroidSave.startSave){
-      let reader=new FileReader();
-      // Save chunk by chunk from Blob, not whole Base64
       window.AndroidSave.startSave(fileName);
       let CH=500000; let offset=0;
       let nextChunk=()=>{
