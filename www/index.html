@@ -280,8 +280,8 @@ async function render(){
   let W, H;
   if(isLong){
     W=isYT?854:540; H=isYT?480:960;
-  } else {
-    W=isYT?1280:720; H=isYT?720:1280;
+    } else {
+    W=isYT?854:540; H=isYT?480:960;
   }
   let canvas=document.getElementById('work'); canvas.width=W; canvas.height=H;
   let ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
@@ -292,7 +292,7 @@ async function render(){
   let showYT=document.getElementById('showYT').checked, showTT=document.getElementById('showTT').checked;
   let ytName=document.getElementById('ytName').value||'@AlUmmah'; let ttName=document.getElementById('ttName').value||'@alummah';
    let masterAudio=null;
-  if(totalDur>180){
+  if(totalDur>30){
     // Long video: skip full audio mix - it uses too much RAM and crashes. Video will export with no mixed audio, but won't disappear.
     masterAudio=null;
   } else {
