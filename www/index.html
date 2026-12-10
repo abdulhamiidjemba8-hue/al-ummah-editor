@@ -58,7 +58,7 @@ label{font-size:12px;color:#9CA3AF;display:block;margin:10px 0 4px}
 <div id="stage">
   <video id="preview" controls playsinline preload="auto"></video>
   <div id="liveLT"><div class="box"><div class="name" id="ltLiveName">Your Name</div><div class="sub" id="ltLiveSub">Company • Location</div><div class="meta" id="ltLiveMeta">📞 Contact • Message</div></div></div>
-  <div id="previewLogo"><img id="logoImgEl" src="profile.jpg" onerror="this.style.display='none'"><span id="logoTextEl">AL.UMMAH ISLAMIC DAAWA<br>ASSOCIATION UGANDA 🇺🇬</span></div>
+   <div id="previewLogo" style="background:transparent;padding:0;max-width:60px"><img id="logoImgEl" src="profile.jpg" onerror="this.style.display='none'" style="width:44px;height:44px;border:3px solid #0B6E4F"><span id="logoTextEl" style="background:rgba(11,110,79,0.85);color:#fff;border-radius:10px;padding:3px 6px;font-size:9px">AL UMMAH</span></div>
   <button id="muteVideoBtn" onclick="toggleMuteVideo()" style="position:absolute;top:10px;left:10px;width:auto;padding:7px 10px;border-radius:999px;background:rgba(0,0,0,0.7);color:#fff;font-size:12px;font-weight:800;z-index:10">🔊 Video Sound: ON</button>
   <div id="liveBadge"><span class="pill yt" id="badgeYT">▶ Subscribe</span><span class="pill tt" id="badgeTT">♪ Follow</span></div>
 </div>
@@ -223,13 +223,24 @@ function drawLTOnCanvas(ctx,W,H,lt,elapsed,totalDur){
   });
 }
 function drawLogoOnCanvas(ctx,W,logoText){
-  let boxW=150, boxH=78, x=W-boxW-12, y=12;
-  ctx.fillStyle='#FFFFFF'; drawRoundRect(ctx,x,y,boxW,boxH,12); ctx.fill();
-  if(logoImg){ try{ let s=36; ctx.save(); ctx.beginPath(); ctx.arc(x+boxW/2, y+24, 18, 0, Math.PI*2); ctx.clip(); ctx.drawImage(logoImg, x+boxW/2-18, y+6, 36, 36); ctx.restore(); }catch(e){} }
-  ctx.fillStyle='#0B6E4F'; ctx.font='900 9px system-ui'; ctx.textAlign='center';
-  let parts=(logoText||'AL.UMMAH ISLAMIC DAAWA ASSOCIATION UGANDA 🇺🇬').split('\n');
-  ctx.fillText('AL.UMMAH ISLAMIC DAAWA', x+boxW/2, y+56);
-  ctx.fillText('ASSOCIATION UGANDA 🇺🇬', x+boxW/2, y+68);
+  let x=W-62, y=12;
+  if(logoImg){
+    try{
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x+22, y+22, 22, 0, Math.PI*2);
+      ctx.clip();
+      ctx.drawImage(logoImg, x, y, 44, 44);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(x+22, y+22, 22, 0, Math.PI*2);
+      ctx.strokeStyle='#0B6E4F'; ctx.lineWidth=3; ctx.stroke();
+    }catch(e){}
+  }
+  ctx.fillStyle='rgba(11,110,79,0.85)';
+  let txt='AL UMMAH';
+  ctx.font='900 10px system-ui'; ctx.textAlign='center';
+  let tw=ctx.measureText(txt).width;
+  drawRoundRect(ctx, x+22-tw/2-8, y+48, tw+16, 20, 10); ctx.fill();
+  ctx.fillStyle='#FFFFFF'; ctx.fillText(txt, x+22, y+62);
   ctx.textAlign='left';
 }
 async function renderLong(){
@@ -298,7 +309,7 @@ async function render(){
   } else {
     masterAudio=await buildMasterAudio(visual, trimSec, document.getElementById('videoAudioOn').checked, document.getElementById('musicAudioOn').checked);
   }
-  let stream=canvas.captureStream(isLong?20:24);
+  let stream=canvas.captureStream(24);
   let rec=null; let chunks=[];
   try{
     rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8', videoBitsPerSecond:isLong?1000000:1500000});
@@ -316,8 +327,8 @@ async function render(){
     if(c.type==='video'){
       await new Promise((resolve)=>{
         let v=document.createElement('video'); v.src=c.url; v.muted=true; v.playsInline=true; v.preload='auto';
-        v.onloadedmetadata=async ()=>{
-          try{ await v.play(); }catch(e){}
+                v.onloadedmetadata=async ()=>{
+          try{ v.playbackRate=1.0; await v.play(); }catch(e){}
           let lastTime=-1; let sameCount=0;
           let draw=()=>{
             let elapsed=(performance.now()-startTime)/1000; let inClip=elapsed-clipStart;
@@ -404,8 +415,8 @@ function drawOverlays(ctx,W,H,lt,elapsed,totalDur,title,wm,logoText,showYT,showT
   if(title){ ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.font='900 32px system-ui'; ctx.textAlign='center'; let tw=ctx.measureText(title).width; ctx.fillRect(W/2-tw/2-14, 18, tw+28, 46); ctx.fillStyle='#fff'; ctx.fillText(title, W/2, 42); ctx.textAlign='left'; }
   if(wm){ ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.font='700 16px system-ui'; ctx.fillText(wm, 14, 26); }
   let bx=14, by=48;
-  if(showYT){ ctx.fillStyle='#FF0000'; drawRoundRect(ctx,bx,by,150,32,16); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='800 14px system-ui'; ctx.fillText('▶ Subscribe '+ytName, bx+10, by+17); by+=38; }
-  if(showTT){ ctx.fillStyle='#000'; drawRoundRect(ctx,bx,by,140,32,16); ctx.fill(); ctx.strokeStyle='#fff'; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='800 14px system-ui'; ctx.fillText('♪ Follow '+ttName, bx+10, by+17); }
+  if(showYT){ ctx.fillStyle='#FF0000'; drawRoundRect(ctx,bx,by,195,40,20); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='800 17px system-ui'; ctx.fillText('▶ Subscribe '+ytName, bx+12, by+22); by+=46; }
+  if(showTT){ ctx.fillStyle='#000'; drawRoundRect(ctx,bx,by,185,40,20); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke(); ctx.fillStyle='#fff'; ctx.font='800 17px system-ui'; ctx.fillText('♪ Follow '+ttName, bx+12, by+22); }
 }
 </script><div id="exportOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;align-items:center;justify-content:center;text-align:center;flex-direction:column">
   <div style="font-size:22px;font-weight:900">⏳ EXPORTING...</div>
